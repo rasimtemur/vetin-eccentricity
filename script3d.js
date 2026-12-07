@@ -26,6 +26,12 @@ let barLength = 500;
 let showWireframe = false;
 let showEdges = true;
 let barOpacity = 0.9;
+const DEFORM_STEPS = 48;
+const DEFORM_REF_STRESS = 60;           // MPa, Eğilme uygulamasıyla aynı görsel ölçek
+const DEFORM_REF_ROTATION = Math.PI / 6;
+const DEFORM_MAX_ROTATION = Math.PI / 3;
+const DEFORM_MAX_AXIAL_STRAIN = 0.25;
+let lastFitGeometry = null;
 
 // Animasyon değişkenleri
 let isAnimating = false;
@@ -397,8 +403,188 @@ function onResize3D() {
 let barGroup = null;
 let edgesGroup = null;
 
+function getMemberDeformation() {
+    if (!document.getElementById('cb3DDeformed').checked || !(calc.area > 0)) return null;
+    // Izgara x ve y eksenleri, 3B kesit eksenlerinin tersine yönelir.
+    const gx = -calc.Gx, gy = -calc.Gy;
+    const gradient = Math.hypot(gx, gy);
+    const axialStress = calc.totalForce / calc.area;
+    if (!gradient && !axialStress) return null;
+
+    let radius = 0;
+    for (const r of rectangles) {
+        const dx = Math.max(Math.abs(r.x1 - calc.centroidX), Math.abs(r.x2 - calc.centroidX));
+        const dy = Math.max(Math.abs(r.y1 - calc.centroidY), Math.abs(r.y2 - calc.centroidY));
+        radius = Math.max(radius, Math.hypot(dx, dy));
+    }
+    for (const c of circles) {
+        radius = Math.max(radius, Math.hypot(c.cx - calc.centroidX, c.cy - calc.centroidY) + c.r);
+    }
+    const multiplier = document.getElementById('tbDeformScale').valueAsNumber;
+    const autoScale = 2 * DEFORM_REF_ROTATION * radius / (DEFORM_REF_STRESS * barLength);
+    // Eksenel gerinim ve eğrilik aynı ölçekte büyütülür. Sınırlar çubuğun
+    // ters dönmesini önlerken eksenel kuvvet ile momentin oranını korur.
+    const scale = Math.min(autoScale * (multiplier > 0 ? multiplier : 1),
+        gradient ? 2 * DEFORM_MAX_ROTATION / (barLength * gradient) : Infinity,
+        axialStress ? DEFORM_MAX_AXIAL_STRAIN / Math.abs(axialStress) : Infinity);
+    return {
+        nx: gradient ? gx / gradient : 0, ny: gradient ? gy / gradient : 0,
+        curvature: gradient * scale, stretch: 1 + axialStress * scale
+    };
+}
+
+// Kesitler düzlem kalır. Merkez çizgisinin yay boyu eksenel gerinimi,
+// kesitlerin birbirine göre dönmesi ise gerilme gradyanını izler.
+function deformVertex(point, deformation, normal) {
+    const { nx, ny, curvature, stretch } = deformation;
+    const dz = point.z - barLength / 2;
+    const angle = curvature * dz;
+    const sin = Math.sin(angle);
+    const cosMinusOne = -2 * Math.sin(angle / 2) ** 2;
+    const offset = point.x * nx + point.y * ny;
+    const shift = (curvature ? stretch * cosMinusOne / curvature : 0) + offset * cosMinusOne;
+    point.x += shift * nx;
+    point.y += shift * ny;
+    point.z = barLength / 2 + stretch * dz * (angle ? sin / angle : 1) + offset * sin;
+    if (normal) {
+        const radial = normal.x * nx + normal.y * ny;
+        const delta = radial * cosMinusOne - normal.z * sin;
+        normal.set(normal.x + delta * nx, normal.y + delta * ny,
+            radial * sin + normal.z * Math.cos(angle));
+    }
+    return point;
+}
+
+function deformGeometry(geometry, deformation) {
+    const { position, normal } = geometry.attributes;
+    const point = new THREE.Vector3(), direction = normal && new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(position, i);
+        if (normal) direction.fromBufferAttribute(normal, i);
+        deformVertex(point, deformation, direction);
+        position.setXYZ(i, point.x, point.y, point.z);
+        if (normal) normal.setXYZ(i, direction.x, direction.y, direction.z);
+    }
+}
+
+const STRESS_LUT_WIDTH = 512;
+
+function makeStressLUT(br) {
+    const c = document.createElement('canvas');
+    c.width = STRESS_LUT_WIDTH;
+    c.height = 1;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0.5, 0, STRESS_LUT_WIDTH - 0.5, 0);
+    addStressMapStops(grad, br.min, br.max, br.range);   // 2B ile tek kaynak
+    g.fillStyle = grad;
+    g.fillRect(0, 0, STRESS_LUT_WIDTH, 1);
+
+    const tex = new THREE.CanvasTexture(c);
+    // Aralık dışı σ (sabit ölçekte referansı aşan lif) uç renge DOYAR;
+    // sarmalama olsaydı kırmızının ötesi maviye dönerdi
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+
+    return { tex, br };
+}
+
+// UV şekil değiştirmeden ÖNCE yazılmalıdır: eğilme köşelerin KONUMUNU taşır,
+// dolayısıyla sonradan okunan (x, y) artık kesit koordinatı olmaz. Köşe sırası
+// değişmediğinden renkler gövdeyle birlikte eğilir.
+function applyStressUVs(geometry, lut) {
+    const pos = geometry && geometry.attributes && geometry.attributes.position;
+    if (!pos || !lut) return;
+
+    const span = lut.br.max - lut.br.min;
+    const uv = new Float32Array(pos.count * 2);
+
+    for (let i = 0; i < pos.count; i++) {
+        const sigma = sectionStressAt(-pos.getX(i), -pos.getY(i));   // yerel → enkesit
+        const t = span > 1e-12 ? (sigma - lut.br.min) / span : 0.5;
+        // Renk örneklerini doku piksellerinin merkezine hizala.
+        // t BURADA KIRPILMAZ — kırpmak üçgen içindeki doğrusal geçişi bozardı;
+        // doyma işini dokunun ClampToEdge sarmalaması yapar.
+        uv[i * 2] = (0.5 + t * (STRESS_LUT_WIDTH - 1)) / STRESS_LUT_WIDTH;
+        uv[i * 2 + 1] = 0.5;
+    }
+
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+// Aynı renk durakları tuvalde, SVG'de ve WebGL dokusunda da kullanılır.
+function updateStress3DLegend(br) {
+    const box = document.getElementById('stress3DLegend');
+    box.style.display = br ? 'flex' : 'none';
+    if (!br) return;
+
+    const bar = document.getElementById('stress3DLegendBar');
+    const ticks = document.getElementById('stress3DLegendTicks');
+    const span = br.max - br.min;
+    const uniform = span <= STRESS_SPAN_EPS;
+    if (uniform) {
+        bar.style.background = stressMapColor(stressColorPos(br.max, br.range));
+    } else {
+        const stops = [];
+        addStressMapStops({ addColorStop(t, color) {
+            stops.push(color + ' ' + (100 * t) + '%');
+        } }, br.min, br.max, br.range);
+        bar.style.background = 'linear-gradient(to top, ' + stops.join(', ') + ')';
+    }
+    ticks.innerHTML = '';
+    ticks.style.justifyContent = uniform ? 'center' : 'space-between';
+    const hi = Math.max(Math.abs(br.min), Math.abs(br.max));
+    const decimals = hi >= 100 ? 0 : hi >= 10 ? 1 : 2;
+    for (let i = 0; i <= (uniform ? 0 : 4); i++) {
+        const tick = document.createElement('span');
+        tick.textContent = (br.max - span * i / 4).toFixed(decimals);
+        ticks.appendChild(tick);
+    }
+}
+
+let barStressTexture = null;
+
+function contourContains(pt, poly) {
+    let inside = false;
+    const x = pt[0], y = pt[1];
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1];
+        const xj = poly[j][0], yj = poly[j][1];
+        const intersect = ((yi > y) !== (yj > y)) &&
+            (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
+// PolyBool iç ve dış konturları aynı sarım yönünde verebilir. Her konturu
+// onu içeren en küçük kontura bağlayarak boşlukları ve iç adaları ayır.
+function clippedSectionShapes(regions, cx, cy) {
+    const loops = regions.map(polygon => ({
+        polygon, area: polygonMoments(polygon).A,
+        points: polygon.map(([x, y]) => new THREE.Vector2(cx - x, cy - y)),
+        shape: null
+    })).sort((a, b) => a.area - b.area);
+    for (let i = loops.length - 1; i >= 0; i--) {
+        const loop = loops[i];
+        const parent = loops.slice(i + 1).find(outer => contourContains(loop.polygon[0], outer.polygon));
+        if (parent && parent.shape) parent.shape.holes.push(new THREE.Path(loop.points));
+        else loop.shape = new THREE.Shape(loop.points);
+    }
+    return loops.filter(loop => loop.shape).map(loop => loop.shape);
+}
+
 function update3DBar() {
     if (!scene || !isInitialized) return;
+
+    const stressRange = controls.cbStressMap.checked ? stressBarRange() : null;
+    updateStress3DLegend(stressRange);
+    if (barStressTexture) {
+        barStressTexture.dispose();
+        barStressTexture = null;
+    }
 
     // Eski mesh'leri kaldır
     if (barGroup) {
@@ -421,6 +607,7 @@ function update3DBar() {
     const hasCircles = typeof circles !== 'undefined' && circles.length > 0;
 
     if (!hasRectangles && !hasCircles) {
+        lastFitGeometry = null;
         return;
     }
 
@@ -466,16 +653,20 @@ function update3DBar() {
 
 
     // Extrude ayarları
+    const deformation = getMemberDeformation();
     const extrudeSettings = {
-        steps: 1,
+        steps: deformation?.curvature ? DEFORM_STEPS : 1,
         depth: barLength,
         bevelEnabled: false
     };
 
     const colors = get3DColors();
 
+    const stressLUT = stressRange && makeStressLUT(stressRange);
+    barStressTexture = stressLUT && stressLUT.tex;
     const material = new THREE.MeshPhongMaterial({
-        color: colors.bar,
+        color: stressLUT ? 0xFFFFFF : colors.bar,
+        map: barStressTexture,
         wireframe: false,
         side: THREE.DoubleSide,
         transparent: true,
@@ -491,117 +682,40 @@ function update3DBar() {
     barGroup = new THREE.Group();
     edgesGroup = new THREE.Group();
 
-    let renderSuccess = false;
-
-    // TEMPORARY: Force fallback path to test intersection fixes
-    let unifiedPolygons = null;
-    /*
-    try {
-        if (typeof getUnifiedPolygons === 'function') {
-            unifiedPolygons = getUnifiedPolygons();
+    function addSection(shape) {
+        const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+        if (showEdges || showWireframe) {
+            // Kenarları düz gövdeden seçmek, eğilen yüzlerin üçgen
+            // köşegenlerinin tel kafeste görünmesini engeller.
+            const edges = new THREE.EdgesGeometry(geometry, 15);
+            if (deformation) deformGeometry(edges, deformation);
+            edgesGroup.add(new THREE.LineSegments(edges, edgesMaterial.clone()));
+            if (showWireframe && deformation?.curvature) {
+                // Dairesel kesitte keskin boyuna kenar yoktur. Ara kesitler
+                // tel kafeste eğriliğin açıklık boyunca izlenebilmesini sağlar.
+                const contours = shape.extractPoints(geometry.parameters.options.curveSegments ?? 12);
+                for (const loop of [contours.shape, ...contours.holes]) {
+                    for (let i = 1; i < 12; i++) {
+                        const z = barLength * i / 12;
+                        const ring = loop.map(p => deformVertex(new THREE.Vector3(p.x, p.y, z), deformation));
+                        edgesGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring), edgesMaterial.clone()));
+                    }
+                }
+            }
         }
-
-        if (unifiedPolygons && unifiedPolygons.length > 0) {
-            console.log('[3D] Using PolyBool unified polygons:', unifiedPolygons.length, 'polygons');
-            console.log('[3D] First polygon points:', unifiedPolygons[0] ? unifiedPolygons[0].length : 0);
-
-            // Helper: Is point inside polygon? (Ray Casting)
-            function isPointInPoly(pt, poly) {
-                let inside = false;
-                const x = pt[0], y = pt[1];
-                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-                    const xi = poly[i][0], yi = poly[i][1];
-                    const xj = poly[j][0], yj = poly[j][1];
-                    const intersect = ((yi > y) !== (yj > y)) &&
-                        (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
-                    if (intersect) inside = !inside;
-                }
-                return inside;
-            }
-
-            // Helper: Is Poly A inside Poly B? (Check first point)
-            function isPolyInside(inner, outer) {
-                if (inner.length === 0) return false;
-                return isPointInPoly(inner[0], outer);
-            }
-
-            // Organize into hierarchy: Solids vs Holes
-            const hierarchicalPolys = unifiedPolygons.map(p => ({ points: p, isHole: false }));
-
-            // Determine containment
-            for (let i = 0; i < hierarchicalPolys.length; i++) {
-                const current = hierarchicalPolys[i];
-                let containingCount = 0;
-                for (let j = 0; j < hierarchicalPolys.length; j++) {
-                    if (i === j) continue;
-                    if (isPolyInside(current.points, hierarchicalPolys[j].points)) {
-                        containingCount++;
-                    }
-                }
-                // Odd nesting level = Hole (1, 3...)
-                // Even nesting level = Solid (0, 2...)
-                current.isHole = (containingCount % 2 === 1);
-            }
-
-            const solids = hierarchicalPolys.filter(p => !p.isHole);
-            const holesList = hierarchicalPolys.filter(p => p.isHole);
-
-            solids.forEach(solid => {
-                const shape = new THREE.Shape();
-                const region = solid.points;
-
-                if (region.length > 0) {
-                    const startPt = region[0];
-                    shape.moveTo(startPt[0] - cx, startPt[1] - cy);
-                    for (let i = 1; i < region.length; i++) {
-                        const pt = region[i];
-                        shape.lineTo(pt[0] - cx, pt[1] - cy);
-                    }
-                }
-
-                // Add contained holes
-                holesList.forEach(hole => {
-                    // If this hole is inside THIS solid, add it.
-                    // Note: This naive check might add a hole to multiple solids if solids are nested (island inside hole inside island).
-                    // But for 1-level holes (Solid -> Hole), this is sufficient.
-                    if (isPolyInside(hole.points, solid.points)) {
-                        const holePath = new THREE.Path();
-                        const hRegion = hole.points;
-                        if (hRegion.length > 0) {
-                            const hStart = hRegion[0];
-                            holePath.moveTo(hStart[0] - cx, hStart[1] - cy);
-                            for (let k = 1; k < hRegion.length; k++) {
-                                const hPt = hRegion[k];
-                                holePath.lineTo(hPt[0] - cx, hPt[1] - cy);
-                            }
-                        }
-                        shape.holes.push(holePath);
-                    }
-                });
-
-                const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-                const mesh = new THREE.Mesh(geometry, material.clone());
-                barGroup.add(mesh);
-
-                if (showEdges || showWireframe) {
-                    const edgesGeometry = new THREE.EdgesGeometry(geometry, 15);
-                    const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial.clone());
-                    edgesGroup.add(edges);
-                }
-            });
-
-            renderSuccess = true;
-        }
-
-    } catch (e) {
-        console.warn("PolyBool error:", e);
+        if (stressLUT) applyStressUVs(geometry, stressLUT);
+        if (deformation) deformGeometry(geometry, deformation);
+        barGroup.add(new THREE.Mesh(geometry, material.clone()));
     }
-    */
-    console.log('[3D] Using fallback rendering (PolyBool disabled for testing)');
 
-
-    if (!renderSuccess) {
-
+    if (holes.length && typeof PolyBool !== 'undefined') {
+        // Kesik birden fazla elemana taşabilir. Her elemanın kalan yüzeyini
+        // çıkar ki hem gerilme dokusu hem de eğilmiş gövde aynı deliği izlesin.
+        for (const solid of [...rectangles, ...circles]) {
+            const regions = getUnifiedPolygons([solid], holes);
+            clippedSectionShapes(regions, cx, cy).forEach(addSection);
+        }
+    } else {
         // Helper: Check if circular hole intersects with rectangle
         // This properly handles full, half, and quarter circles
         function circleIntersectsRect(hole, rect) {
@@ -809,20 +923,7 @@ function update3DBar() {
                 });
             }
 
-            // Geometri oluştur
-            const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-            // Scale removed (Coordinate transform handled manually)
-
-            // Mesh oluştur
-            const mesh = new THREE.Mesh(geometry, material.clone());
-            barGroup.add(mesh);
-
-            // Kenarlar
-            if (showEdges || showWireframe) {
-                const edgesGeometry = new THREE.EdgesGeometry(geometry, 15);
-                const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial.clone());
-                edgesGroup.add(edges);
-            }
+            addSection(shape);
         });
 
         // Circles
@@ -955,16 +1056,7 @@ function update3DBar() {
                     });
                 }
 
-                const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
-                // Scale removed
-                const mesh = new THREE.Mesh(geometry, material.clone());
-                barGroup.add(mesh);
-
-                if (showEdges || showWireframe) {
-                    const edgesGeometry = new THREE.EdgesGeometry(geometry, 15);
-                    const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial.clone());
-                    edgesGroup.add(edges);
-                }
+                addSection(shape);
             });
         }
 
@@ -979,12 +1071,12 @@ function update3DBar() {
     barGroup.position.set(-center.x, -center.y, -center.z);
     edgesGroup.position.set(-center.x, -center.y, -center.z);
 
-    // Update axes helper position to centroid at front face
-    // Bar is centered at (0,0,0), so local (0,0) centroid at front face (Z=barLength)
-    // is now at (-center.x, -center.y, barLength - center.z)
     if (axesHelper) {
         // Enkesit düzleminden 0.5 birim (mm) öne al (çakışmayı önlemek için)
-        axesHelper.position.set(-center.x, -center.y, barLength - center.z + 0.5);
+        const front = new THREE.Vector3(0, 0, barLength);
+        if (deformation) deformVertex(front, deformation);
+        axesHelper.position.copy(front).sub(center);
+        axesHelper.position.z += 0.5;
     }
 
     // Wrapper gruplar oluştur (döndürme yok - çubuk mavi/Z ekseninde uzanır)
@@ -1002,8 +1094,10 @@ function update3DBar() {
         edgesGroup = edgesWrapper;
     }
 
-    // Auto-fit camera
-    autoFitCamera();
+    // Yük veya büyütme değişince yakınlaştırmayı koru ki boy değişimi görülsün.
+    const geometryKey = JSON.stringify([rectangles, circles, holes, barLength]);
+    if (geometryKey !== lastFitGeometry) autoFitCamera();
+    lastFitGeometry = geometryKey;
 }
 
 // === KESİT ŞEKLİ OLUŞTUR ===
@@ -1053,36 +1147,50 @@ function createCrossSectionShape() {
     return shape;
 }
 
-// === KAMERAYI OTOMATİK AYARLA ===
-// === KAMERAYI OTOMATİK AYARLA (HESAPLA VE DÖNDÜR) ===
-function getAutoFitDistance() {
+const FIT_MARGIN = 1.06;
+
+// Kutuyu MEVCUT bakış yönüne ve panelin en-boy oranına göre tam sığdıran mesafe.
+// Eski hâli yalnız en büyük kenarı kullanıyor, üstüne bir de 0.75 ile
+// yakınlaştırıyordu; dar panelde ve eğik bakışta çubuk kadraja sığmıyordu. Burada
+// kutunun 8 köşesi kamera eksenlerine izdüşürülür: bir köşenin yanal kayması KENDİ
+// derinliğinde sığmalıdır (dx / (D − dz) ≤ tan(fov/2)  ⇒  D ≥ dx/tan + dz). Köşe
+// başına hesaplandığı için perspektifte de taşma olmaz.
+function getAutoFitDistance(theta, phi) {
     if (!barGroup || !camera) return 500;
+    const bounds = new THREE.Box3().setFromObject(barGroup);
 
-    const box = new THREE.Box3().setFromObject(barGroup);
-    const size = new THREE.Vector3();
-    box.getSize(size);
+    // Açı verilmezse mevcut bakış kullanılır (sığdırma yönü değiştirmez)
+    const th = (typeof theta === 'number') ? theta : cameraTheta;
+    const ph = (typeof phi === 'number') ? phi : cameraPhi;
 
-    // Bounding Sphere Radius approximation (safe for rotation)
-    // Using max dimension is simple and safe enough
-    const maxDim = Math.max(size.x, size.y, size.z);
-    
-    // Calculate required distance based on FOV and Aspect Ratio
-    const fov = camera.fov * (Math.PI / 180);
-    const aspect = camera.aspect;
+    const tanY = Math.tan((camera.fov * Math.PI / 180) / 2);
+    const tanX = tanY * (camera.aspect || 1);
 
-    // Distance to fit vertically
-    const distVertical = maxDim / (2 * Math.tan(fov / 2));
+    // Hedeften kameraya birim vektör (bkz. updateCameraPosition)
+    const forward = new THREE.Vector3(
+        Math.sin(ph) * Math.cos(th),
+        Math.cos(ph),
+        Math.sin(ph) * Math.sin(th)
+    ).normalize();
 
-    // Distance to fit horizontally
-    const distHorizontal = maxDim / (2 * Math.tan(fov / 2) * aspect);
+    const worldUp = new THREE.Vector3(0, ph > Math.PI ? -1 : 1, 0);
+    const right = new THREE.Vector3().crossVectors(worldUp, forward);
+    if (right.lengthSq() < 1e-9) right.set(1, 0, 0);   // tam tepeden bakış
+    right.normalize();
+    const up = new THREE.Vector3().crossVectors(forward, right).normalize();
 
-    // We need the larger distance to ensure fit in both dimensions
-    const fitDist = Math.max(distVertical, distHorizontal);
+    const half = bounds.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const corner = new THREE.Vector3();
+    let dist = 0;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        corner.set(sx * half.x, sy * half.y, sz * half.z);
+        const dz = corner.dot(forward);          // + ise köşe kameraya yakın taraftadır
+        dist = Math.max(dist,
+            Math.abs(corner.dot(right)) / tanX + dz,
+            Math.abs(corner.dot(up)) / tanY + dz);
+    }
 
-    // User requested "two steps closer", reducing margins significantly.
-    // Standard fit is 1.0. Previous was 1.2.
-    // Two zoom-in steps (0.8 * 0.8) makes it approx 0.64 * 1.2 ~= 0.75.
-    return fitDist * 0.75;
+    return Math.max(dist, 10) * FIT_MARGIN;
 }
 
 function autoFitCamera(animate = true) {
@@ -1173,7 +1281,7 @@ function reset3DView() {
     targetZ = 0;
 
     // Auto fit distance hesapla
-    const targetDist = getAutoFitDistance();
+    const targetDist = getAutoFitDistance(targetTheta, targetPhi);
 
     animateCameraTo(targetTheta, targetPhi, targetDist);
 }
@@ -1200,10 +1308,7 @@ function toggle3DView(enabled) {
 
         // İlk kez başlat
         if (!isInitialized) {
-            setTimeout(() => {
-                init3D();
-                update3DBar();
-            }, 150);
+            init3D();
         } else {
             onResize3D();
             update3DBar();
@@ -1231,6 +1336,9 @@ document.addEventListener('DOMContentLoaded', () => {
             toggle3DView(cb3DView.checked);
         });
     }
+
+    document.getElementById('cb3DDeformed').addEventListener('change', update3DBar);
+    document.getElementById('tbDeformScale').addEventListener('input', update3DBar);
 
     // Bar uzunluğu değişimi
     const tbBarLength = document.getElementById('tbBarLength');

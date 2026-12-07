@@ -72,6 +72,7 @@ const controls = {
     cbPrincipalAxes: document.getElementById('cbPrincipalAxes'),
     cbNeutralAxis: document.getElementById('cbNeutralAxis'),
     cbStress: document.getElementById('cbStress'),
+    cbStressMap: document.getElementById('cbStressMap'),
     cbForceVector: document.getElementById('cbForceVector'),
     cbPartBorders: document.getElementById('cbPartBorders'),
     cbDimensions: document.getElementById('cbDimensions'),
@@ -79,7 +80,8 @@ const controls = {
     cbElementCenters: document.getElementById('cbElementCenters'),
     cbMomentComponents: document.getElementById('cbMomentComponents'),
     cb3DView: document.getElementById('cb3DView'),
-    cbMohrCircle: document.getElementById('cbMohrCircle')
+    cbMohrCircle: document.getElementById('cbMohrCircle'),
+    cbSnapLoads: document.getElementById('cbSnapLoads')
 };
 
 // Listeler
@@ -97,9 +99,20 @@ const RAD2DEG = 180 / Math.PI;
 // Hesap modu: 'dismerkezlik' (bu sayfa sadece dış merkezlik modundadır)
 const calcMode = 'dismerkezlik';
 
+// Tuvaldeki noktasal kuvvet ve moment vektörü renkleri; açılış kartları da aynısını
+// kullanır ki kart, model yüklendiğinde tuvalde görüneni göstersin.
+// Kuvvet noktası kırmızıdır (VB'deki gibi): eskiden kesit kenarıyla aynı
+// mavi-yeşil tondaydı (#4E94B1) ve kesitin üstünde seçilmiyordu. Seçili nokta daha koyu kırmızıdır (#C0392B).
+const POINT_LOAD_COLOR = '#E13838';
+// "Kuvveti ızgaraya yapıştır" kapalıyken kuvvet noktası bu adıma yuvarlanır (mm): serbest konum, ama dosyada ve
+// panelde 15 basamaklı kayan nokta artığı kalmaz
+const FREE_LOAD_STEP = 0.1;
+const MOMENT_VECTOR_COLOR = '#F27179';
+
 // Seçili eleman (liste üzerinden)
 let selectedElement = null; // { type: 'rectangle' | 'point' | 'circle', index: number }
 let hoverElement = null;    // { type: 'rectangle' | 'point' | 'circle', index: number }
+let pointPreview = null;    // Kuvvet aracında imlecin altındaki (yapışmış) yerleştirme noktası (ızgara)
 
 // Daireler dizisi
 let circles = []; // [{cx, cy, r}, ...]
@@ -202,6 +215,7 @@ let calc = {
 
     // Gerilme
     sigmaMax: 0,
+    Gx: 0, Gy: 0,
     sigmaMin: 0,
 
     // Tarafsız eksen
@@ -219,9 +233,36 @@ let calc = {
     IxyRot: 0
 };
 
+// === KALICI TERCİHLER ===
+// localStorage'a erişimin KENDİSİ istisna atabilir (gizli sekme, gömülü webview,
+// site verisi kapalı tarayıcı). Tema okuması init()'in ilk işi olduğundan korumasız
+// bir okuma uygulamanın hiç açılmamasına yol açar; bütün erişim buradan geçer.
+const THEME_KEY = 'theme';
+// Dil anahtarı vetin uygulamaları arasında ORTAKTIR (aynı kaynakta yayınlanırlar): birinde seçilen dil
+// öbürüne geçince korunsun. (Açılış ekranı anahtarı ise bilerek projeye özeldir; bkz. STARTUP_HIDE_KEY.)
+const LANG_KEY = 'vetinLanguage';
+
+function prefGet(key, fallback = null) {
+    try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : v;
+    } catch (e) {
+        return fallback;
+    }
+}
+
+function prefSet(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (e) {
+        // Tercih saklanamıyorsa yalnız bu oturumda geçerli kalır
+    }
+}
+
 // === TEMA YÖNETİMİ ===
 function updateThemeSubmenuActive() {
-    const currentTheme = localStorage.getItem('theme') || 'light';
+    // Depodan değil sayfadan okunur: depo kapalıysa da seçili tema doğru işaretlensin
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     ['light', 'dark', 'blueprint'].forEach(t => {
         const btn = document.getElementById('submenu-theme-' + t);
         if (btn) btn.classList.toggle('active', t === currentTheme);
@@ -229,7 +270,7 @@ function updateThemeSubmenuActive() {
 }
 
 function initTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'light';
+    const savedTheme = prefGet(THEME_KEY, 'light');
     setTheme(savedTheme, false);
 
     const settingsMenuBtn = document.getElementById('settings-menu-toggle-left');
@@ -238,6 +279,10 @@ function initTheme() {
         settingsMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             settingsMenu.classList.toggle('show');
+            // stopPropagation belge dinleyicisini atladığından uygulama menüsü elle kapanır
+            document.getElementById('appSwitcherMenu')?.classList.remove('show');
+            document.getElementById('btnAppSwitcher')?.setAttribute('aria-expanded', 'false');
+            document.getElementById('left-panel')?.classList.remove('app-menu-open');
         });
         document.addEventListener('click', (e) => {
             if (!settingsMenu.contains(e.target) && e.target !== settingsMenuBtn) {
@@ -270,9 +315,38 @@ function initTheme() {
     updateThemeSubmenuActive();
 }
 
+// vetin uygulamaları arası geçiş menüsü (logonun yanındaki 3×3 simge).
+// Kutucuklar düz bağlantıdır; burada yalnız aç/kapa ve klavye erişimi var.
+function initAppSwitcher() {
+    const btn = document.getElementById('btnAppSwitcher');
+    const menu = document.getElementById('appSwitcherMenu');
+    if (!btn || !menu) return;
+    const setOpen = (open) => {
+        menu.classList.toggle('show', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        // Menü tuvalin üstüne taşar; sol panelin yığın düzeyi araç çubuğunun altında kalıyordu
+        document.getElementById('left-panel')?.classList.toggle('app-menu-open', open);
+    };
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = !menu.classList.contains('show');
+        setOpen(open);
+        if (open) document.getElementById('settingsMenuLeft')?.classList.remove('show');
+    });
+    document.addEventListener('click', (e) => {
+        if (menu.classList.contains('show') && !menu.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menu.classList.contains('show')) {
+            setOpen(false);
+            btn.focus();
+        }
+    });
+}
+
 function setTheme(theme, shouldRedraw = true) {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
+    prefSet(THEME_KEY, theme);
     updateThemeSubmenuActive();
 
     if (shouldRedraw) {
@@ -280,6 +354,8 @@ function setTheme(theme, shouldRedraw = true) {
             if (typeof draw === 'function') draw();
             if (typeof window.update3DVisualization === 'function') window.update3DVisualization();
             if (typeof window.update3DTheme === 'function') window.update3DTheme();
+            // Kart görselleri tuval paletinden üretilir: tema değişti, yenile
+            if (isStartupModalOpen()) renderStartupPresets();
         }, 0);
     }
 }
@@ -379,6 +455,7 @@ function getCanvasColors() {
 // === BAŞLATMA ===
 function init() {
     initTheme();
+    initAppSwitcher();
 
     // Bu sayfa sadece Dış Merkezlik modundadır
     {
@@ -405,7 +482,9 @@ function init() {
     }
 
     setupEventListeners();
-    
+    initStressScale();
+    initLanguage();   // dil düğmeleri (ve ek dil menüsü) setupEventListeners'ta kurulur
+
     // Başlangıç görünüm ayarlarını kaydet
     initialViewState = { ...viewState };
     
@@ -430,18 +509,38 @@ function init() {
         if (val > 0) gridSpacing = val;
     }
 
-    // Boyutları hesapla ve çiz
+    // Boyutları hesapla ve çiz. Açılış ekranı tuval ÖLÇÜLDÜKTEN sonra kurulur:
+    // hazır model seçilince fitToScreen() doğru canvas boyutuyla çalışsın.
     setTimeout(() => {
         resizeCanvas();
         updateAll();
+        initStartupModal();
     }, 50);
+}
+
+// Seçilen dili kaydeder ve açılışta kayıtlı dili geri yükler. Dil her yoldan (panel düğmeleri, ek dil menüsü,
+// açılış ekranı) setLanguage → 'languageChanged' ile değiştiğinden kayıt tek yerden yapılır.
+function initLanguage() {
+    window.addEventListener('languageChanged', (e) => {
+        if (e && e.detail && e.detail.language) prefSet(LANG_KEY, e.detail.language);
+    });
+
+    const saved = prefGet(LANG_KEY);
+    if (!saved || saved === currentLanguage || !translations[saved]) return;
+    // Düğmeye tıklamak hem dili değiştirir hem etkin dil işaretini (ve ek dil menüsünü) günceller
+    const btn = document.querySelector(`.language-switcher button[data-lang="${saved}"], #moreLangsDropdown button[data-lang="${saved}"]`);
+    if (btn) btn.click(); else setLanguage(saved);
 }
 
 function resizeCanvas() {
     const wrapper = document.getElementById('canvas-content-wrapper');
     if (!wrapper) return;
     const rect = wrapper.getBoundingClientRect();
-    
+
+    // Kapsayıcı çökmüşse (0 boyut: gizli sekme, çok dar düzen) 0 boyutlu tuvale çizilmez: drawPart'taki
+    // drawImage "width or height of 0" hatası verirdi. Tuval son geçerli boyutunda kalır.
+    if (!(rect.width >= 1 && rect.height >= 1)) return;
+
     // Mutlak ölçek kullandığımız için ekran boyutu değiştiğinde
     // zoom değerini (pixels/unit) değiştirmemize gerek yok.
     canvas.width = rect.width;
@@ -916,6 +1015,42 @@ function setupEventListeners() {
     controls.cbPrincipalAxes.addEventListener('change', draw);
     controls.cbNeutralAxis.addEventListener('change', draw);
     controls.cbStress.addEventListener('change', draw);
+    // Harita 2B tuvali, renk skalasını ve 3B gövdeyi birlikte besler
+    if (controls.cbStressMap) {
+        controls.cbStressMap.addEventListener('change', () => {
+            updateStressScaleRow();
+            redrawStressScale();
+        });
+    }
+
+    document.querySelectorAll('[data-stress-scale]').forEach(btn => {
+        btn.addEventListener('click', () => setStressScaleMode(btn.getAttribute('data-stress-scale')));
+    });
+
+    const tbStressRef = document.getElementById('tbStressRef');
+    if (tbStressRef) {
+        tbStressRef.addEventListener('input', () => {
+            const v = parseFloat(tbStressRef.value);
+            if (isFinite(v) && v > 0) {
+                stressRefSigma = v;
+                saveStressScale();
+                redrawStressScale();
+            }
+        });
+    }
+
+    const tbStressGamma = document.getElementById('tbStressGamma');
+    if (tbStressGamma) {
+        tbStressGamma.addEventListener('input', () => {
+            const v = parseFloat(tbStressGamma.value);
+            if (isFinite(v) && v > 0) {
+                stressGamma = Math.max(STRESS_GAMMA_MIN, Math.min(STRESS_GAMMA_MAX, v));
+                saveStressScale();
+                redrawStressScale();
+            }
+        });
+    }
+
     controls.cbForceVector.addEventListener('change', draw);
     controls.cbPartBorders.addEventListener('change', draw);
     controls.cbDimensions.addEventListener('change', draw);
@@ -946,9 +1081,7 @@ function setupEventListeners() {
         const middleArea = document.getElementById('middle-area');
         if (middleArea) middleArea.classList.toggle('view-3d-active', controls.cb3DView.checked);
         document.body.classList.toggle('view-3d-active', controls.cb3DView.checked);
-        if (controls.cb3DView.checked) {
-            if (typeof init3D === 'function') init3D();
-        } else {
+        if (!controls.cb3DView.checked) {
             // Reset flex style if 3D is turned off, so it expands back to 100%
             const centerPanel = document.getElementById('center-panel');
             if (centerPanel) centerPanel.style.flex = '';
@@ -1022,6 +1155,10 @@ function setTool(tool) {
     }
 
     currentTool = tool;
+    if (tool !== 'point' && pointPreview) {
+        pointPreview = null;
+        if (dimensionLabel) dimensionLabel.style.display = 'none';
+    }
 
     // Buton aktiflik durumları
     document.querySelectorAll('.tool-btn-vertical').forEach(btn => btn.classList.remove('active'));
@@ -1245,13 +1382,15 @@ function onMouseDown(e) {
                         isMoving = true;
                         moveStart = { x: snapped.x, y: snapped.y };
                         
-                        // Shift kilitleme için
-                        dragStartMousePos = { x: snapped.x, y: snapped.y };
+                        // Kuvvet noktası MUTLAK konumla taşınır (bkz. onMouseMove): imlecin ham ızgara konumu ve
+                        // noktanın başlangıç konumu saklanır; Shift eksen kilidi de bunlarla yapılır
                         if (hit.type === 'point') {
-                             const p = points[hit.index];
-                             dragStartObjectPos = p ? { x: p.x, y: p.y } : null;
+                            const p = points[hit.index];
+                            dragStartMousePos = { x: gridPos.x, y: gridPos.y };
+                            dragStartObjectPos = p ? { x: p.x, y: p.y } : null;
                         } else {
-                             dragStartObjectPos = null;
+                            dragStartMousePos = null;
+                            dragStartObjectPos = null;
                         }
                     }
                     return;
@@ -1295,9 +1434,9 @@ function onMouseDown(e) {
             drawStart = snapped; // Merkez
             drawEnd = snapped;   // Radius point
         } else if (currentTool === 'point') {
-            // Nokta ekle
+            // Nokta ekle (ızgaraya yapışma isteğe bağlı: snapLoadPoint)
             const gridPos = screenToGrid(x, y);
-            const snapped = snapToGrid(gridPos.x, gridPos.y);
+            const snapped = snapLoadPoint(gridPos.x, gridPos.y);
             // Yeni popup input'tan değeri al
             const force = parseFloat(inputs.tbPointForceValue.value) || 10;
             points.push({ x: snapped.x, y: snapped.y, force: force });
@@ -1410,6 +1549,29 @@ function onMouseMove(e) {
 
         hesapla();
         draw();
+    } else if (isMoving && selectedElement && selectedElement.type === 'point') {
+        // Kuvvet noktası: başlangıç konumu + imlecin ham yer değiştirmesi, sonra snapLoadPoint. Yapışma açıkken
+        // nokta ızgara kesişimine oturur (ızgara dışında konmuş olsa da); kapalıyken serbest kayar.
+        canvas.style.cursor = 'move';
+        const p = points[selectedElement.index];
+        if (!p || !dragStartObjectPos || !dragStartMousePos) return;
+        const gridPos = screenToGrid(x, y);
+        let dx = gridPos.x - dragStartMousePos.x;
+        let dy = gridPos.y - dragStartMousePos.y;
+        // Shift: eksen kilidi (baskın yönde kayar, öbür koordinat başlangıçtaki gibi kalır)
+        const lockX = e.shiftKey && Math.abs(dx) < Math.abs(dy);
+        const lockY = e.shiftKey && !lockX;
+        if (lockX) dx = 0;
+        if (lockY) dy = 0;
+        const target = snapLoadPoint(dragStartObjectPos.x + dx, dragStartObjectPos.y + dy);
+        if (lockX) target.x = dragStartObjectPos.x;
+        if (lockY) target.y = dragStartObjectPos.y;
+        if (target.x !== p.x || target.y !== p.y) {
+            p.x = target.x; p.y = target.y;
+            hesapla();
+            draw();
+        }
+        showLoadCoordsLabel(p, x, y);
     } else if (isMoving && selectedElement) {
         canvas.style.cursor = 'move';
         const gridPos = screenToGrid(x, y);
@@ -1424,28 +1586,6 @@ function onMouseMove(e) {
             if (!r) return;
             r.x1 += dx; r.x2 += dx;
             r.y1 += dy; r.y2 += dy;
-        } else if (selectedElement.type === 'point') {
-            const p = points[selectedElement.index];
-            if (!p) return;
-            
-            if (e.shiftKey && dragStartObjectPos && dragStartMousePos) {
-                // Shift: Eksen kilitleme (Mutlak hesap)
-                const tdx = snapped.x - dragStartMousePos.x;
-                const tdy = snapped.y - dragStartMousePos.y;
-                
-                if (Math.abs(tdx) >= Math.abs(tdy)) {
-                    // Yatay Kilit
-                    p.x = dragStartObjectPos.x + tdx;
-                    p.y = dragStartObjectPos.y;
-                } else {
-                    // Düşey Kilit
-                    p.x = dragStartObjectPos.x;
-                    p.y = dragStartObjectPos.y + tdy;
-                }
-            } else {
-                // Normal (Incremental)
-                p.x += dx; p.y += dy;
-            }
         } else if (selectedElement.type === 'circle') {
             const c = circles[selectedElement.index];
             if (!c) return;
@@ -1520,9 +1660,22 @@ function onMouseMove(e) {
         }
         draw();
     }
+
+    // Kuvvet aracı: yerleşeceği nokta (yapışmış) önizlenir, imlecin yanında G'ye göre koordinatı yazar
+    if (currentTool === 'point' && !isPanning) {
+        const gridPos = screenToGrid(x, y);
+        pointPreview = snapLoadPoint(gridPos.x, gridPos.y);
+        showLoadCoordsLabel(pointPreview, x, y);
+        draw();
+    }
 }
 
 function onMouseUp(e) {
+    // Kuvvet koordinatı etiketi (kuvvet aracı / nokta taşıma): imleç tuvalden çıkınca ya da sürükleme bitince gizlenir
+    if (currentTool === 'point' || (isMoving && selectedElement && selectedElement.type === 'point')) {
+        dimensionLabel.style.display = 'none';
+        if (e && e.type === 'mouseleave' && pointPreview) { pointPreview = null; draw(); }
+    }
     if (isPanning) {
         isPanning = false;
         canvas.style.cursor = currentTool === 'move' ? 'grab' : 'crosshair';
@@ -1697,6 +1850,34 @@ function snapToGrid(gx, gy) {
         x: Math.round(gx / gridSpacing) * gridSpacing,
         y: Math.round(gy / gridSpacing) * gridSpacing
     };
+}
+
+// Kuvvet noktasının konumu (yerleştirme ve taşıma): "Kuvveti ızgaraya yapıştır" açıkken (varsayılan) en yakın
+// ızgara kesişimine, kapalıyken serbest (FREE_LOAD_STEP'e yuvarlanır). Parçalar her zaman ızgaraya yapışır.
+function snapLoadPoint(gx, gy) {
+    if (!controls.cbSnapLoads || controls.cbSnapLoads.checked) return snapToGrid(gx, gy);
+    const r = (v) => Number((Math.round(v / FREE_LOAD_STEP) * FREE_LOAD_STEP).toFixed(6));
+    return { x: r(gx), y: r(gy) };
+}
+
+// Kuvvet noktasının kesitin geometrik merkezine (G) göre koordinatları, TUVAL eksenlerinde (x sola, y aşağı +;
+// tuvaldeki x, y okları ve paneldeki x_t, y_t ile aynı). Kesit yoksa null.
+function loadCoordsFromCentroid(p) {
+    if (!p || !(calc && calc.area > 0)) return null;
+    return { x: p.x - calc.centroidX, y: p.y - calc.centroidY };
+}
+function formatLoadCoords(c) {
+    const f = (v) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(2).replace(/\.?0+$/, '').replace('-', '−');
+    return `x = ${f(c.x)}, y = ${f(c.y)} mm`;
+}
+// İmlecin yanında kuvvet noktasının G'ye göre koordinatları (kesit yoksa gizli)
+function showLoadCoordsLabel(p, sx, sy) {
+    const c = loadCoordsFromCentroid(p);
+    if (!c) { dimensionLabel.style.display = 'none'; return; }
+    dimensionLabel.textContent = formatLoadCoords(c);
+    dimensionLabel.style.display = 'block';
+    dimensionLabel.style.left = (sx + 15) + 'px';
+    dimensionLabel.style.top = (sy + 15) + 'px';
 }
 
 // === HIT TEST ===
@@ -1977,6 +2158,13 @@ function fitToScreen() {
             const margin = diagLen * 0.15;
             minX -= margin; maxX += margin; minY -= margin; maxY += margin;
         }
+    } else if (calc && calc.area > 0 && controls.cbStress && controls.cbStress.checked
+               && (Math.abs(calc.sigmaMax) > 1e-10 || Math.abs(calc.sigmaMin) > 1e-10)) {
+        // Merkezi yük: düzgün yayılı diyagram kesitin ekranda sağında (ızgarada −x), drawStressDistribution ile aynı yerde
+        const diagLen = Math.sqrt(Math.pow(calc.xMax - calc.xMin, 2) + Math.pow(calc.yMax - calc.yMin, 2)) * 0.68;
+        const margin = diagLen * 0.75;   // ok boyu (65 px) ve "σ=… MPa" etiketleri için pay
+        includePoint(calc.centroidX - diagLen - margin, calc.yMin);
+        includePoint(calc.centroidX - diagLen - margin, calc.yMax);
     }
 
     // 4. Boyut Çizgileri
@@ -2089,6 +2277,40 @@ function openProject() {
 
 
 
+// Proje verisini uygulamaya yükler. Dosya açma ve açılış ekranındaki hazır modeller
+// AYNI yoldan geçer; dosya okumadan ayrı olduğu için testte doğrudan çağrılabilir.
+function loadProjectData(data) {
+    if (data.rectangles) rectangles = data.rectangles;
+    if (data.points) points = data.points;
+    if (data.circles) circles = data.circles;
+    if (data.holes) holes = data.holes;
+    selectedElement = null;
+    if (data.gridSpacing) {
+        gridSpacing = data.gridSpacing;
+        const tbGridSize = document.getElementById('tbGridSize');
+        if (tbGridSize) tbGridSize.value = gridSpacing;
+    }
+    if (data.viewState) viewState = data.viewState;
+
+    // Değer varlığı !== undefined ile sınanır: eskiden "if (değer)" vardı ve 0 olan
+    // bir moment (sayı olarak kaydedilmişse) atlanıp ekrandaki eski değer kalıyordu
+    const inp = data.inputs;
+    if (inp) {
+        if (inp.tbMoment !== undefined) inputs.tbMoment.value = inp.tbMoment;
+        if (inp.tbMomentAngle !== undefined) {
+            inputs.tbMomentAngle.value = inp.tbMomentAngle;
+            inputs.trackBarMomentAngle.value = inp.tbMomentAngle;
+        }
+        if (inp.tbForce !== undefined) inputs.tbForce.value = inp.tbForce;
+    }
+
+    updateRectangleList();
+    updatePointList();
+    updateAll();
+
+    if (statusLabel) statusLabel.textContent = t('statusReady');
+}
+
 function handleFileSelect(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -2096,37 +2318,7 @@ function handleFileSelect(event) {
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
-            const data = JSON.parse(e.target.result);
-            
-            // Update global variables
-            if (data.rectangles) rectangles = data.rectangles;
-            if (data.points) points = data.points;
-            if (data.circles) circles = data.circles;
-            if (data.holes) holes = data.holes;
-            if (data.gridSpacing) {
-                gridSpacing = data.gridSpacing;
-                const tbGridSize = document.getElementById('tbGridSize');
-                if (tbGridSize) tbGridSize.value = gridSpacing;
-            }
-            if (data.viewState) viewState = data.viewState;
-            
-            // Update input elements
-            if (data.inputs) {
-                if (data.inputs.tbMoment) inputs.tbMoment.value = data.inputs.tbMoment;
-                if (data.inputs.tbMomentAngle) {
-                    inputs.tbMomentAngle.value = data.inputs.tbMomentAngle;
-                    inputs.trackBarMomentAngle.value = data.inputs.tbMomentAngle;
-                }
-                if (data.inputs.tbForce) inputs.tbForce.value = data.inputs.tbForce;
-            }
-
-            // Refresh UI
-            updateRectangleList();
-            updatePointList();
-            updateAll();
-            
-            if (statusLabel) statusLabel.textContent = t('statusReady');
-
+            loadProjectData(JSON.parse(e.target.result));
         } catch (err) {
             console.error("Error parsing project file:", err);
             alert("Dosya okuma hatası!");
@@ -2137,6 +2329,275 @@ function handleFileSelect(event) {
         }
     };
     reader.readAsText(file);
+}
+
+// === AÇILIŞ EKRANI (HAZIR MODELLER) ===
+// Uygulama boş bir tuvalle açıldığında ne yapılacağı belli olmuyordu. Açılışta bir
+// seçim ekranı çıkar: yeni model, dosya aç ya da hazır bir örnek.
+//
+// Örnekler dış merkezliğin birbirinden AYRI yönlerini gösterir (yalnız ölçü
+// değişikliği değil): çekirdek sınırı, iki eksenli dış merkezlik, ağırlık merkezinin
+// geometrik ortada olmaması, Ixy ≠ 0'da eğik tarafsız eksen, çok yük ve kesit dışı
+// yük, moment ile dış merkezli yükün eşdeğerliği, dış merkezli çekme. Beklenen
+// sonuçlar tests/startup.test.js'te bağımsız hesapla sınanır.
+//
+// Modeller okunaklı olsun diye x SAĞA, y YUKARI pozitif ve kendi merkezlerine göre
+// yazılır; ızgaranın düzenine (x sola, y aşağı, dünya merkezi WORLD_SIZE/2)
+// presetProjectData() çevirir. Birimler: mm, kN (+ çekme, − basınç), kNm.
+//
+// Kart görselleri SVG'dir ve MODELİN KENDİSİNDEN üretilir (presetThumbSVG); elle
+// çizilmiş resim olsaydı ölçüler değiştiğinde sessizce yalan söylerdi.
+
+const STARTUP_HIDE_KEY = 'eccentricityHideStartup';
+
+const STARTUP_PRESETS = [
+    {
+        id: 'kern',
+        name: 'Çekirdek Sınırı',
+        desc: '200×300 · e = h/6 · kenarda σ = 0',
+        rects: [[-100, -150, 100, 150]],
+        loads: [{ x: 0, y: 50, P: -300 }]
+    },
+    {
+        id: 'biaxial',
+        name: 'İki Eksenli Dış Merkezlik',
+        desc: '300×400 · e = (50, 50) mm · köşede çekme',
+        rects: [[-150, -200, 150, 200]],
+        loads: [{ x: 50, y: 50, P: -600 }]
+    },
+    {
+        id: 'tsection',
+        name: 'T Kesit',
+        desc: 'Yük yükseklik ortasında, ağırlık merkezinde değil',
+        rects: [[-100, 160, 100, 200], [-20, 0, 20, 160]],
+        loads: [{ x: 0, y: 100, P: -144 }]
+    },
+    {
+        id: 'lsection',
+        name: 'L Kesit',
+        desc: 'Yük tek yönde kaçık, tarafsız eksen eğik',
+        rects: [[0, 0, 20, 150], [20, 0, 100, 20]],
+        // Düşey kolun ekseninde, ağırlık merkezi yüksekliğinde (ȳ = ΣA·y / ΣA):
+        // e_y = 0 olsun ki eğiklik yalnız Ixy'den gelsin
+        loads: [{ x: 10, y: (3000 * 75 + 1600 * 10) / 4600, P: -100 }]
+    },
+    {
+        id: 'corbel',
+        name: 'Konsollu Kolon',
+        desc: 'Merkezi yük + kesit dışında konsol yükü',
+        rects: [[-150, -150, 150, 150]],
+        loads: [{ x: 0, y: 0, P: -400 }, { x: 300, y: 0, P: -100 }]
+    },
+    {
+        id: 'equiv',
+        name: 'Moment ile Eşdeğerlik',
+        desc: 'Ø200 · N + M ≡ e = M/N',
+        circles: [{ x: 0, y: 0, r: 100 }],
+        loads: [{ x: 0, y: 0, P: -200 }],
+        moment: 10,
+        momentAngle: 0
+    },
+    {
+        id: 'notch',
+        name: 'Çentikli Lama',
+        desc: '60×20 net kesit · çekmede σ iki katı',
+        rects: [[-30, -10, 30, 10]],
+        // Yük çentiksiz lamanın (80×20) ekseninde: net kesitin merkezinden 10 mm kaçık
+        loads: [{ x: 10, y: 0, P: 60 }]
+    }
+];
+
+// Hazır modeli proje dosyası biçimine çevirir; yükleme dosya açmayla aynı yoldan
+// (loadProjectData) geçer. Moment açıkça yazılır: yazılmasaydı paneldeki varsayılan
+// 1.5 kNm sessizce hesaba girerdi.
+function presetProjectData(p) {
+    const gx = (x) => WORLD_SIZE_X / 2 - x;
+    const gy = (y) => WORLD_SIZE_Y / 2 - y;
+    return {
+        version: '1.0',
+        calcMode: calcMode,
+        rectangles: (p.rects || []).map(([x1, y1, x2, y2]) => ({
+            x1: Math.min(gx(x1), gx(x2)), y1: Math.min(gy(y1), gy(y2)),
+            x2: Math.max(gx(x1), gx(x2)), y2: Math.max(gy(y1), gy(y2))
+        })),
+        circles: (p.circles || []).map(c => ({
+            type: 'circle', cx: gx(c.x), cy: gy(c.y), r: c.r, subtype: 'full'
+        })),
+        holes: [],
+        points: p.loads.map(l => ({ x: gx(l.x), y: gy(l.y), force: l.P })),
+        inputs: {
+            tbMoment: String(p.moment || 0),
+            tbMomentAngle: String(p.momentAngle || 0)
+        }
+    };
+}
+
+// Kart metni: sözlükten (`preset_<id>` / `presetDesc_<id>`). t() eksik anahtarda
+// anahtarın kendisini döndürdüğü için model tanımındaki Türkçe metne düşülür —
+// kartta "preset_kern" yazması yerine.
+function presetText(p, field) {
+    const key = (field === 'name' ? 'preset_' : 'presetDesc_') + p.id;
+    const s = t(key);
+    return s === key ? p[field] : s;
+}
+
+// Kart görseli: modelin kendi geometrisinden SVG. Renkler tuval paletinden
+// (getCanvasColors) gelir; kart, model yüklendiğinde tuvalde görüneni gösterir ve
+// temayla birlikte değişir.
+function presetThumbSVG(p) {
+    const W = 220, H = 120, PAD = 14;
+    const colors = getCanvasColors();
+    const rects = p.rects || [], circs = p.circles || [];
+
+    // Sınırlayıcı kutu: kesit + yükler (konsol yükü kesitin dışında olabilir)
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    const inc = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+    rects.forEach(r => { inc(r[0], r[1]); inc(r[2], r[3]); });
+    circs.forEach(c => { inc(c.x - c.r, c.y - c.r); inc(c.x + c.r, c.y + c.r); });
+    p.loads.forEach(l => inc(l.x, l.y));
+    const s = Math.min((W - 2 * PAD) / (x1 - x0), (H - 2 * PAD) / (y1 - y0));
+    const X = (x) => (W / 2 + (x - (x0 + x1) / 2) * s).toFixed(1);
+    const Y = (y) => (H / 2 - (y - (y0 + y1) / 2) * s).toFixed(1);   // SVG'de y aşağı
+
+    const shapes = [
+        ...rects.map(r => `<rect x="${X(Math.min(r[0], r[2]))}" y="${Y(Math.max(r[1], r[3]))}" ` +
+            `width="${(Math.abs(r[2] - r[0]) * s).toFixed(1)}" height="${(Math.abs(r[3] - r[1]) * s).toFixed(1)}"`),
+        ...circs.map(c => `<circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${(c.r * s).toFixed(1)}"`)
+    ];
+    // Önce kalın kenarlıklar, sonra dolgular: bitişik parçaların ortak kenarı örtülür,
+    // tuvaldeki gibi yalnız birleşik kesitin dış çizgisi görünür
+    const parts = [
+        ...shapes.map(sh => `${sh} fill="none" stroke="${colors.sectionStroke}" stroke-width="3"/>`),
+        ...shapes.map(sh => `${sh} fill="${colors.sectionFill}"/>`)
+    ];
+
+    // Merkezi moment: tuvaldeki çift oklu moment vektörünün küçük karşılığı. Izgarada
+    // x sola pozitif olduğundan φ açısı ekranda (−cos φ, +sin φ) yönünü gösterir.
+    if (p.moment) {
+        const phi = (p.momentAngle || 0) * DEG2RAD;
+        const ux = -Math.cos(phi), uy = Math.sin(phi);
+        const cx = +X(p.loads[0] ? p.loads[0].x : 0), cy = +Y(p.loads[0] ? p.loads[0].y : 0);
+        const len = Math.min(x1 - x0, y1 - y0) * s * 0.42;
+        const ex = cx + ux * len, ey = cy + uy * len;
+        const head = (tx, ty) => {
+            const a = Math.atan2(uy, ux), hl = 7, ha = Math.PI / 6;
+            return `<path d="M ${(tx - hl * Math.cos(a - ha)).toFixed(1)} ${(ty - hl * Math.sin(a - ha)).toFixed(1)} ` +
+                `L ${tx.toFixed(1)} ${ty.toFixed(1)} L ${(tx - hl * Math.cos(a + ha)).toFixed(1)} ${(ty - hl * Math.sin(a + ha)).toFixed(1)}" ` +
+                `fill="none" stroke="${MOMENT_VECTOR_COLOR}" stroke-width="2"/>`;
+        };
+        parts.push(`<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" ` +
+            `stroke="${MOMENT_VECTOR_COLOR}" stroke-width="2.5"/>`);
+        parts.push(head(ex, ey), head(ex - ux * 6, ey - uy * 6));
+    }
+
+    // Noktasal kuvvetler tuvaldeki renkle
+    p.loads.forEach(l => {
+        parts.push(`<circle cx="${X(l.x)}" cy="${Y(l.y)}" r="4" fill="${POINT_LOAD_COLOR}" ` +
+            `stroke="${colors.background}" stroke-width="1"/>`);
+    });
+
+    const label = presetText(p, 'name').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" ` +
+        `preserveAspectRatio="xMidYMid meet" role="img" aria-label="${label}">${parts.join('')}</svg>`;
+}
+
+// Modeli dosya açmayla aynı yoldan yükler, sonra görünümü modele sığdırır
+function applyStartupPreset(p) {
+    loadProjectData(presetProjectData(p));
+    fitToScreen();
+}
+
+function shouldShowStartup() {
+    return prefGet(STARTUP_HIDE_KEY) !== '1';
+}
+
+function isStartupModalOpen() {
+    const m = document.getElementById('startupModal');
+    return !!m && m.style.display !== 'none';
+}
+
+function closeStartupModal() {
+    const m = document.getElementById('startupModal');
+    if (m) m.style.display = 'none';
+}
+
+function openStartupModal() {
+    const m = document.getElementById('startupModal');
+    if (!m) return;
+    renderStartupPresets();
+    m.style.display = 'flex';
+}
+
+// Kartlar data-i18n ile değil JS ile kurulur; applyTranslations() onlara dokunmaz.
+// Dil ya da tema değişince bu fonksiyon yeniden çağrılmalıdır.
+function renderStartupPresets() {
+    const grid = document.getElementById('startupGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    STARTUP_PRESETS.forEach(p => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'startup-card';
+        card.innerHTML =
+            '<div class="startup-thumb">' + presetThumbSVG(p) + '</div>' +
+            '<div class="startup-card-name"></div>' +
+            '<div class="startup-card-desc"></div>';
+        card.querySelector('.startup-card-name').textContent = presetText(p, 'name');
+        card.querySelector('.startup-card-desc').textContent = presetText(p, 'desc');
+        card.addEventListener('click', () => {
+            closeStartupModal();
+            applyStartupPreset(p);
+        });
+        grid.appendChild(card);
+    });
+}
+
+function markStartupLang() {
+    document.querySelectorAll('[data-startup-lang]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-startup-lang') === currentLanguage);
+    });
+}
+
+function initStartupModal() {
+    const m = document.getElementById('startupModal');
+    if (!m) return;
+
+    document.getElementById('startupNew').addEventListener('click', () => {
+        closeStartupModal();
+        clearAll();
+    });
+    document.getElementById('startupOpen').addEventListener('click', () => {
+        closeStartupModal();
+        openProject();
+    });
+    document.getElementById('startupClose').addEventListener('click', closeStartupModal);
+    m.addEventListener('click', (e) => { if (e.target === m) closeStartupModal(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isStartupModalOpen()) closeStartupModal();
+    });
+
+    const cb = document.getElementById('startupHide');
+    if (cb) {
+        cb.checked = !shouldShowStartup();
+        cb.addEventListener('change', () => prefSet(STARTUP_HIDE_KEY, cb.checked ? '1' : '0'));
+    }
+
+    // Ekrandaki dil düğmeleri sol paneldeki karşılığına tıklar: etkin dil işareti ve
+    // açılır dil listesi tek yerden (setupEventListeners) güncellensin
+    m.querySelectorAll('[data-startup-lang]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const lang = btn.getAttribute('data-startup-lang');
+            const panelBtn = document.querySelector(`.language-switcher button[data-lang="${lang}"]`);
+            if (panelBtn) panelBtn.click(); else setLanguage(lang);
+        });
+    });
+    window.addEventListener('languageChanged', () => {
+        markStartupLang();
+        if (isStartupModalOpen()) renderStartupPresets();
+    });
+    markStartupLang();
+
+    if (shouldShowStartup()) openStartupModal();
 }
 
 // === LİSTE GÜNCELLEME ===
@@ -2311,6 +2772,17 @@ function updateForcesList() {
         textContainer.appendChild(nameSpan);
         textContainer.appendChild(valueSpan);
 
+        // Uygulama noktasının G'ye göre koordinatları (tuval eksenleri). Liste her hesaptan sonra
+        // (updateOutputs) yeniden kurulduğundan nokta taşınınca ya da kesit değişince güncel kalır.
+        const coords = loadCoordsFromCentroid(p);
+        if (coords) {
+            const coordSpan = document.createElement('span');
+            coordSpan.className = 'shape-area load-coords';
+            coordSpan.textContent = formatLoadCoords(coords);
+            coordSpan.title = t('loadCoordsHint');
+            textContainer.appendChild(coordSpan);
+        }
+
         div.appendChild(textContainer);
         div.appendChild(deleteBtn);
 
@@ -2462,11 +2934,16 @@ function shapesIntersect(s1, s2) {
         return dist < (s1.r + s2.r) - 1e-5;
     }
     
+    // Dar faz: kesin örtüşme ALANI (poly_utils.js). Kesit özellikleri kapalı formdadır ve katıların
+    // kesişmemesine dayanır; aşağıdaki nokta örnekleme adımdan ince dilim örtüşmeleri kaçırır.
+    if (typeof shapesOverlapExact === 'function') {
+        const exact = shapesOverlapExact(s1, s2);
+        if (exact !== null) return exact;
+    }
+
+    // PolyBool yoksa (CDN açılmadı) örnekleme yöntemine düş.
     // For all other cases (Rect vs Partial, Partial vs Partial, Rect vs FullCircle?),
     // use detailed sampling to respect visual shapes.
-    // Rect vs FullCircle could use rectCircleIntersect, but detailedShapeIntersection is more uniform
-    // given we need to be careful about rectCircleIntersect treating partials as full.
-    
     return detailedShapeIntersection(s1, s2);
 }
 
@@ -2531,6 +3008,7 @@ function resetCalcResults() {
     calc.xMin = 0; calc.xMax = 0; calc.yMin = 0; calc.yMax = 0;
     
     calc.sigmaMax = 0; calc.sigmaMin = 0;
+    calc.Gx = calc.Gy = 0;
     calc.neutralPhi = 0; calc.neutralXt = 0; calc.neutralYt = 0;
     calc.moment = 0; calc.totalForce = 0;
     
@@ -2619,6 +3097,19 @@ function hesaplaAtalet() {
     if (solids.length === 0) {
         calc.area = 0; calc.Ix = 0; calc.Iy = 0; calc.Ixy = 0;
         calc.centroidX = 0; calc.centroidY = 0;
+        return;
+    }
+
+    // KAPALI FORM (poly_utils.js: sectionProperties): alan, ağırlık merkezi ve atalet momentleri parçaların
+    // integrallerinden TAM bulunur. Aşağıdaki 1 mm'lik hücre integrali yalnız yedektir: PolyBool gereken
+    // bir boşluk durumunda PolyBool yüklenmediyse (sectionProperties null döner) çalışır.
+    const exact = sectionProperties(rectangles, circles, holes);
+    if (exact && exact.area > 0) {
+        calc.area = exact.area;
+        calc.centroidX = exact.centroidX; calc.centroidY = exact.centroidY;
+        calc.Ix = exact.Ix; calc.Iy = exact.Iy; calc.Ixy = exact.Ixy;
+        calc.xMin = exact.xMin; calc.xMax = exact.xMax; calc.yMin = exact.yMin; calc.yMax = exact.yMax;
+        hesaplaAsalAtalet();
         return;
     }
 
@@ -2728,7 +3219,11 @@ function hesaplaAtalet() {
         calc.xMin = 0; calc.xMax = 0; calc.yMin = 0; calc.yMax = 0;
     }
 
-    // Calculate Principal Moments
+    hesaplaAsalAtalet();
+}
+
+// Asal atalet momentleri ve asal eksen açısı (calc.Ix, Iy, Ixy'den)
+function hesaplaAsalAtalet() {
     if (calc.area > 0) {
         const Iavg = (calc.Ix + calc.Iy) / 2;
         const R = Math.sqrt(Math.pow((calc.Ix - calc.Iy) / 2, 2) + Math.pow(calc.Ixy, 2));
@@ -2769,13 +3264,14 @@ function hesaplaDisMerkezlik() {
     const Mx_ext = extM * 1e6 * Math.cos(extAngle * DEG2RAD);
     const My_ext = extM * 1e6 * Math.sin(extAngle * DEG2RAD);
 
-    // Görselleştirme (Ok Yönü) ve UI değeri için My bileşenini ters çeviriyoruz.
-    // Kullanıcının koordinat sistemi/beklentisine göre ok yönü böylece düzeliyor.
-    // Ancak Harici Moment (My_ext) kullanıcı girdisidir, onu bozmuyoruz.
-    // Sadece kuvvetten kaynaklanan momenti (-momentFY) yapıyoruz.
-    // Görselleştirme (Ok Yönü) ve UI değeri için HER İKİ bileşeni de ters çeviriyoruz.
-    // Kullanıcının koordinat sistemi/beklentisine göre ok yönü böylece düzeliyor (Sol Pozitif, Aşağı Pozitif).
-    // Stres hesabı için ise fiziksel (orijinal) momentleri kullanacağız.
+    // MOMENT İŞARET KURALI
+    // Panelde ve okta gösterilen moment (calc.momentX/Y), ızgara eksenlerinde (x sola, y aşağı) SAĞ EL KURALI
+    // vektörüdür ve Eğilme uygulamasıyla aynıdır: ek moment M·(cos φ, sin φ) olduğu gibi girer, kuvvetin
+    // momenti −momentFX / −momentFY'dir. Gerilme formülü (calculateStresses: σ = Gx·x + Gy·y + N/A,
+    // Gx = (Mx·Ixy + My·Ix)/det, Gy = −(Mx·Iy + My·Ixy)/det) bu vektörün TERSİYLE yazılmıştır
+    // (VB'deki Hesap.vb biçimi); bu yüzden gerilmede kullanılan "fiziksel" moment, gösterilenin tam tersidir.
+    // Eskiden kuvvet kısmı çevriliyor, ek moment çevrilmiyordu: kuvvet + ek momentte panel 30 kNm gösterirken
+    // gerilmede 15 − 15 = 0 kullanılıyordu (gerilmeler düzgün çıkıyordu); aynı M, φ girdisi Eğilme'de ters yüzü çekiyordu.
     calc.totalForce = totalForce;
     calc.momentX = -momentFX + Mx_ext;
     calc.momentY = -momentFY + My_ext;
@@ -2797,14 +3293,10 @@ function hesaplaDisMerkezlik() {
     if (inputs.tbMomentX) inputs.tbMomentX.value = (Mx_ext / 1e6).toFixed(2);
     if (inputs.tbMomentY) inputs.tbMomentY.value = (My_ext / 1e6).toFixed(2);
 
-    // Tarafsız eksen hesabı için de GÖRSEL/UI momentlerini değil, FİZİKSEL momentleri kullanmalıyız?
-    // Genelde T.E. gerilme dağılımının sıfır olduğu yerdir.
-    // calculateStresses fonksiyonu stres dağılımını belirler.
-    // Eğer stres hesabı physicalMomentY ile yapılıyorsa, T.E. de ona göre olmalı.
-    
-    // Stres hesabı ve T.E. hesabı için FİZİKSEL (işareti değiştirilmemiş) momentleri kullanalım.
-    const physicalMomentX = momentFX + Mx_ext;
-    const physicalMomentY = momentFY + My_ext; 
+    // Gerilme ve tarafsız eksen aynı "fiziksel" momentle hesaplanır (tarafsız eksen σ = 0 yeridir): gösterilen
+    // momentin tersi, yani calc.momentX/Y = −physicalMomentX/Y (yukarıdaki işaret kuralı).
+    const physicalMomentX = momentFX - Mx_ext;
+    const physicalMomentY = momentFY - My_ext;
 
     // Tarafsız eksen (VB projesindeki Hesap.vb referans alınarak)
     const Ix = calc.Ix, Iy = calc.Iy, Ixy = calc.Ixy;
@@ -2823,12 +3315,15 @@ function hesaplaDisMerkezlik() {
     // Doğru açı: tan(phi) = -Gx / Gy
     calc.neutralPhi = Math.atan(tanNeutPhi) * RAD2DEG;
 
-    // Tarafsız eksenin eksenleri kestiği noktalar
+    // Tarafsız eksenin eksenleri kestiği noktalar (ızgara eksenlerinde, G'ye göre: x sola, y aşağı +).
+    // σ = Gx·x + Gy·y + N/A (calculateStresses); σ = 0 ile y = 0 → x_t = −(N/A)/Gx, x = 0 → y_t = −(N/A)/Gy.
+    // Gx = (Mx·Ixy + My·Ix)/det, Gy = −(Mx·Iy + My·Ixy)/det olduğundan x_t'nin önünde eksi vardır; eskiden
+    // yoktu ve panel x_t'yi ters işaretle gösteriyordu (çizim getNeutralAxisAnchor'da bunu telafi ediyordu).
     const A = calc.area;
     const det = Ix * Iy - Ixy * Ixy;
 
     if (Math.abs(Mx * Ixy + My * Ix) > 1e-10) {
-        calc.neutralXt = totalForce * det / (A * (Mx * Ixy + My * Ix));
+        calc.neutralXt = -totalForce * det / (A * (Mx * Ixy + My * Ix));
     } else {
         calc.neutralXt = Infinity;
     }
@@ -2850,6 +3345,7 @@ function calculateStresses(Mx, My, sigmaN) {
 
     if (det === 0) {
         calc.sigmaMax = calc.sigmaMin = 0;
+        calc.Gx = calc.Gy = 0;
         return;
     }
 
@@ -2860,6 +3356,8 @@ function calculateStresses(Mx, My, sigmaN) {
     // sigma = [(Mx * Ixy + My * Ix) / det] * x + [-(Mx * Iy + My * Ixy) / det] * y + sigmaN
     const Gx = (Mx * Ixy + My * Ix) / det;
     const Gy = -(Mx * Iy + My * Ixy) / det;
+    calc.Gx = Gx;
+    calc.Gy = Gy;
 
     rectangles.forEach(r => {
         const corners = [
@@ -3327,7 +3825,8 @@ function draw() {
     drawGrid();
 
     // Draw the unified part (Solids - Holes) with border
-    try { drawPart(); } catch (e) { console.error("drawPart error:", e); }
+    const stressMap = controls.cbStressMap.checked ? getStressMapGeometry() : null;
+    try { drawPart(stressMap); } catch (e) { console.error("drawPart error:", e); }
 
     // Draw indicators for holes (in edit mode) or selection highlights
     // Skip UI helpers in SVG mode to prevent errors and keep output clean
@@ -3342,6 +3841,7 @@ function draw() {
     if (typeof points !== 'undefined' && Array.isArray(points)) {
         drawPoints();
     }
+    if (currentTool === 'point' && pointPreview && !ctx.isSVG) drawPointPreview();   // SVG'ye önizleme girmez
     drawAxes();
     drawCentroid();
     
@@ -3395,9 +3895,14 @@ function draw() {
     if (controls.cbDimensions.checked && shapesExist) {
         try { drawDimensions(previewShape); } catch (e) { console.error("drawDimensions error:", e); }
     }
+    if (stressMap) {
+        ctx.save();
+        drawStressColorbar(stressMap);
+        ctx.restore();
+    }
 }
 
-function drawPart() {
+function drawPart(stressMap) {
     const colors = getCanvasColors();
     
     // SVG Export Mode: Use Vector Polygons
@@ -3411,14 +3916,14 @@ function drawPart() {
             console.error("Vectorization failed:", e);
         }
 
-        ctx.fillStyle = colors.sectionFill;
+        ctx.fillStyle = stressMap ? getStressMapFill(ctx, stressMap) : colors.sectionFill;
         ctx.strokeStyle = colors.sectionStroke;
         ctx.lineWidth = 1;
 
-        if (polygons && Array.isArray(polygons) && polygons.length > 0) {
+        if (Array.isArray(polygons)) {
+            ctx.beginPath();
             polygons.forEach(poly => {
                 if (poly.length < 3) return;
-                ctx.beginPath();
                 const start = gridToScreen(poly[0][0], poly[0][1]);
                 ctx.moveTo(start.x, start.y);
                 for (let i = 1; i < poly.length; i++) {
@@ -3426,9 +3931,9 @@ function drawPart() {
                     ctx.lineTo(p.x, p.y);
                 }
                 ctx.closePath();
-                ctx.fill('nonzero'); 
-                ctx.stroke();
             });
+            ctx.fill('evenodd');
+            ctx.stroke();
         } else {
             // FALLBACK: Draw individual shapes if vectorization fails
             if (typeof rectangles !== 'undefined') {
@@ -3464,6 +3969,11 @@ function drawPart() {
                     ctx.stroke();
                 });
             }
+            ctx.fillStyle = colors.background;
+            for (const h of holes) {
+                defineShapePath(ctx, h);
+                ctx.fill();
+            }
         }
         return;
     }
@@ -3475,7 +3985,7 @@ function drawPart() {
     const fCtx = fillCanvas.getContext('2d');
 
     // Draw Solids (Fill Color)
-    const fillColor = colors.sectionFill;
+    const fillColor = stressMap ? getStressMapFill(fCtx, stressMap) : colors.sectionFill;
     drawSolids(fCtx, fillColor);
     // Cut Holes
     cutHoles(fCtx);
@@ -3993,6 +4503,24 @@ function drawHoleOutlines(targetCtx) {
     });
 }
 
+// Kuvvet aracında yerleşeceği nokta: yarı saydam kırmızı nokta ve halka (yapışma açıkken ızgara kesişiminde)
+function drawPointPreview() {
+    const pos = gridToScreen(pointPreview.x, pointPreview.y);
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = POINT_LOAD_COLOR;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = POINT_LOAD_COLOR;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+}
+
 function drawPoints() {
     
     points.forEach((p, i) => {
@@ -4001,7 +4529,7 @@ function drawPoints() {
         const isSelected = selectedElement && selectedElement.type === 'point' && selectedElement.index === i;
         const isHovered = hoverElement && hoverElement.type === 'point' && hoverElement.index === i;
 
-        ctx.fillStyle = isSelected ? '#C0392B' : '#4E94B1';
+        ctx.fillStyle = isSelected ? '#C0392B' : POINT_LOAD_COLOR;
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
         ctx.fill();
@@ -4916,11 +5444,9 @@ function getNeutralAxisAnchor() {
     const isXtInf = !isFinite(xt) || Math.abs(xt) > 1e12;
     const isYtInf = !isFinite(yt) || Math.abs(yt) > 1e12;
 
-    if (!isXtInf && !isYtInf) {
-        // İkisinden birini seç
-        p0 = { x: cx - xt, y: cy }; 
-    } else if (!isXtInf) {
-        p0 = { x: cx - xt, y: cy };
+    // x_t ve y_t ızgara eksenlerindedir (G'ye göre, x sola, y aşağı +): kesişim noktası G + (x_t, 0) / G + (0, y_t)
+    if (!isXtInf) {
+        p0 = { x: cx + xt, y: cy };
     } else if (!isYtInf) {
         p0 = { x: cx, y: cy + yt };
     }
@@ -4976,9 +5502,394 @@ function drawNeutralAxis() {
     ctx.fillText('T.E.', p1.x + 5, p1.y - 5);
 }
 
+/// === GERİLME HARİTASI ===
+// Gerilmeyi kesitin kendi alanı üzerinde renkle gösterir. drawStressDistribution
+// diyagramı kesitin yanına çizerken, harita değeri doğrudan malzemenin üstüne boyar.
+// 2B tuval, renk skalası ve 3B gövde köşe renkleri TEK bu modelden beslenir
+// (stressColorPos); üçü hiçbir zaman ayrışmasın diye.
+
+// Sapmalı (diverging) palet: basınç mavi, çekme kırmızı, σ = 0 nötr.
+// Duraklar u ∈ [-1, 1] üzerinde tanımlıdır ve u = 0 daima nötr renktir; burulma
+// uygulamasındaki jet skalasından bilinçli olarak ayrılır, çünkü τ işaretsizken
+// σ İŞARETLİDİR: tarafsız eksenin haritada kendiliğinden okunması ancak sıfırın
+// sabit bir renge çakılmasıyla olur.
+const STRESS_MAP_PALETTE = [
+    { u: -1.00, c: [ 33, 102, 172] },
+    { u: -0.60, c: [ 67, 147, 195] },
+    { u: -0.30, c: [146, 197, 222] },
+    { u: -0.10, c: [209, 229, 240] },
+    { u:  0.00, c: [247, 247, 247] },
+    { u:  0.10, c: [253, 219, 199] },
+    { u:  0.30, c: [244, 165, 130] },
+    { u:  0.60, c: [214,  96,  77] },
+    { u:  1.00, c: [178,  24,  43] }
+];
+
+function stressMapRGB(u) {
+    const v = isFinite(u) ? Math.max(-1, Math.min(1, u)) : 0;
+    const p = STRESS_MAP_PALETTE;
+    for (let i = 1; i < p.length; i++) {
+        if (v <= p[i].u) {
+            const a = p[i - 1], b = p[i];
+            const span = b.u - a.u;
+            const f = span < 1e-12 ? 0 : (v - a.u) / span;
+            return [
+                Math.round(a.c[0] + (b.c[0] - a.c[0]) * f),
+                Math.round(a.c[1] + (b.c[1] - a.c[1]) * f),
+                Math.round(a.c[2] + (b.c[2] - a.c[2]) * f)
+            ];
+        }
+    }
+    const last = p[p.length - 1].c;
+    return [last[0], last[1], last[2]];
+}
+
+function stressMapColor(u) {
+    const c = stressMapRGB(u);
+    return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+// === RENK ÖLÇEĞİ AYARLARI ===
+// Ölçek modu, haritanın hangi ARALIĞA oturacağını belirler:
+//   'auto'  → kesitin KENDİ ucu (|σ|mak). Dağılımın BİÇİMİ okunur; σ ile |σ|mak
+//             birlikte momentle ölçeklendiğinden renkler momentten bağımsızdır.
+//   'fixed' → ±σ_ref (kullanıcının girdiği referans, örn. emniyet gerilmesi).
+//             Renkler gerilmenin MUTLAK şiddetini gösterir: moment büyüdükçe
+//             kesit soluktan doyuma gider, σ_ref aşılınca uç renkte doyar.
+// Aralık her iki modda da SIFIRA GÖRE SİMETRİKTİR; asimetrik bir aralık σ = 0'ı
+// paletin ortasından kaydırır ve tarafsız eksen nötr rengini kaybederdi.
+//
+// Gama ise rampanın EĞRİSİDİR (aralığı değil): u → sign(u)·|u|^γ. İşaret
+// korunarak uygulanır, yoksa sıfır yine kayardı. γ<1 tarafsız eksene yakın
+// düşük gerilme farklarını, γ>1 uç liflerdeki farkları ayırt eder.
+const STRESS_SCALE_KEY = 'eccentricityStressScale';
+const STRESS_GAMMA_MIN = 0.2, STRESS_GAMMA_MAX = 5;
+const STRESS_SPAN_EPS = 1e-12;
+let stressScaleMode = 'auto';
+let stressRefSigma = 100;        // MPa — yalnız 'fixed' modda kullanılır
+let stressGamma = 1;
+
+function stressFieldRange() {
+    if (stressScaleMode === 'fixed') {
+        return { vRef: Math.max(0, stressRefSigma), fixed: true };
+    }
+    const hi = (typeof calc !== 'undefined' && calc)
+        ? Math.max(Math.abs(calc.sigmaMax || 0), Math.abs(calc.sigmaMin || 0)) : 0;
+    return { vRef: hi, fixed: false };
+}
+
+// İşareti koruyan gama rampası
+function stressRampPos(u) {
+    const c = u < -1 ? -1 : (u > 1 ? 1 : u);
+    if (stressGamma === 1 || c === 0) return c;
+    return Math.sign(c) * Math.pow(Math.abs(c), stressGamma);
+}
+
+// Ham σ → palet konumu u ∈ [-1, 1]
+function stressColorPos(sigma, range) {
+    const r = range || stressFieldRange();
+    if (!(r.vRef > STRESS_SPAN_EPS) || !isFinite(sigma)) return 0;
+    return stressRampPos(sigma / r.vRef);
+}
+
+// stressColorPos'un tersi: paletin u konumundaki renk hangi σ değerine düşer.
+// Renk duraklarını σ ekseninde doğru yere koymak için gerekir.
+function stressSigmaAtPos(u, range) {
+    const r = range || stressFieldRange();
+    const a = Math.abs(u < -1 ? -1 : (u > 1 ? 1 : u));
+    const s = (stressGamma === 1 || a === 0) ? a : Math.pow(a, 1 / stressGamma);
+    return Math.sign(u) * s * r.vRef;
+}
+
+// Kesitteki herhangi bir noktanın gerilmesi. (dx, dy) AĞIRLIK MERKEZİNE göredir;
+// calculateStresses ile aynı eksenel ve eğilme gerilmeleri toplanır.
+function sectionStressAt(dx, dy) {
+    if (!(calc.area > 0)) return 0;
+    return calc.totalForce / calc.area + calc.Gx * dx + calc.Gy * dy;
+}
+
+// Harita 2B tuvali, renk skalasını ve 3B gövdeyi birlikte besler:
+// ölçek ayarı değişince üçü de yenilenmeli
+function redrawStressScale() {
+    draw();
+    if (typeof window.update3DVisualization === 'function') window.update3DVisualization();
+}
+
+// Referans üst sınır yalnız sabit ölçekte anlamlıdır; otomatik moddayken gizlenir
+function markStressScale() {
+    document.querySelectorAll('[data-stress-scale]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-stress-scale') === stressScaleMode);
+    });
+    const row = document.getElementById('stressRefRow');
+    if (row) row.style.display = (stressScaleMode === 'fixed') ? 'flex' : 'none';
+}
+
+function setStressScaleMode(mode) {
+    stressScaleMode = (mode === 'fixed') ? 'fixed' : 'auto';
+    markStressScale();
+    saveStressScale();
+    redrawStressScale();
+}
+
+function saveStressScale() {
+    prefSet(STRESS_SCALE_KEY,
+        JSON.stringify({ mode: stressScaleMode, ref: stressRefSigma, gamma: stressGamma }));
+}
+
+function initStressScale() {
+    try {
+        const s = JSON.parse(prefGet(STRESS_SCALE_KEY) || 'null');
+        if (s) {
+            if (s.mode === 'fixed' || s.mode === 'auto') stressScaleMode = s.mode;
+            if (Number.isFinite(s.ref) && s.ref > 0) stressRefSigma = s.ref;
+            if (Number.isFinite(s.gamma) && s.gamma > 0) {
+                stressGamma = Math.max(STRESS_GAMMA_MIN, Math.min(STRESS_GAMMA_MAX, s.gamma));
+            }
+        }
+    } catch (e) { /* bozuk kayıt: varsayılanlarla devam */ }
+
+    const tbRef = document.getElementById('tbStressRef');
+    if (tbRef) tbRef.value = stressRefSigma;
+    const tbGamma = document.getElementById('tbStressGamma');
+    if (tbGamma) tbGamma.value = stressGamma;
+    markStressScale();
+    updateStressScaleRow();
+}
+
+// Ölçek denetimleri yalnız harita açıkken anlamlıdır
+function updateStressScaleRow() {
+    const row = document.getElementById('stressScaleRow');
+    if (!row) return;
+    const on = controls.cbStressMap && controls.cbStressMap.checked;
+    row.style.display = on ? 'block' : 'none';
+}
+
+// Renk skalasının uçları. 2B tuvaldeki çubuk ve 3B panelindeki lejant BURADAN
+// beslenir, yoksa aynı kesit iki panelde farklı sayılar gösterirdi.
+// Sabit ölçekte aralık kullanıcının referansıdır (±σ_ref), otomatikte kesitin
+// gerçek uçlarıdır — böylece otomatik moddaki çubukta görünen her renk kesitte
+// de gerçekten bulunur.
+function stressBarRange() {
+    if (!(calc.area > 0) || Math.max(Math.abs(calc.sigmaMin), Math.abs(calc.sigmaMax)) < STRESS_SPAN_EPS) return null;
+    const range = stressFieldRange();
+    if (!(range.vRef > STRESS_SPAN_EPS)) return null;
+    return range.fixed
+        ? { min: -range.vRef, max: range.vRef, range }
+        : { min: calc.sigmaMin, max: calc.sigmaMax, range };
+}
+
+// Haritanın gradyan geometrisini hazırlar. σ yalnızca gradyan doğrultusunda
+// değiştiğinden, uç lifleri bu doğrultuya izdüşürmek ekranda doğrusal bir renk
+// geçişi kurmaya yeter: geçişin eş-renk çizgileri eş-gerilme doğrularıyla çakışır.
+function getStressMapGeometry() {
+    if (rectangles.length === 0 && circles.length === 0) return null;
+    if (calc.area <= 0) return null;
+
+    const sigMin = calc.sigmaMin, sigMax = calc.sigmaMax;
+
+    const br = stressBarRange();
+    if (!br) return null;
+    const range = br.range;
+
+    const base = { sigmaMin: sigMin, sigmaMax: sigMax, range, barMin: br.min, barMax: br.max };
+    const gradLen = Math.sqrt(calc.Gx * calc.Gx + calc.Gy * calc.Gy);
+
+    // Üniform gerilme: gradyan yok, kesit tek renge boyanır
+    if (gradLen < 1e-15 || Math.abs(sigMax - sigMin) < 1e-12) {
+        return Object.assign({ uniform: true }, base);
+    }
+    if (!calc.minStressPoint || !calc.maxStressPoint) return null;
+
+    const nx = calc.Gx / gradLen, ny = calc.Gy / gradLen;
+    const cx = calc.centroidX, cy = calc.centroidY;
+
+    const dMin = (calc.minStressPoint.x - cx) * nx + (calc.minStressPoint.y - cy) * ny;
+    const dMax = (calc.maxStressPoint.x - cx) * nx + (calc.maxStressPoint.y - cy) * ny;
+
+    // gridToScreen bir yansıma + düzgün ölçeklemedir, yani dikliği korur;
+    // bu yüzden gradyan doğrultusu ekrana bozulmadan taşınır
+    const a = gridToScreen(cx + dMin * nx, cy + dMin * ny);
+    const b = gridToScreen(cx + dMax * nx, cy + dMax * ny);
+
+    // Aşırı uzaklaşmada iki uç ekranda çakışırsa gradyan kurulamaz
+    if (Math.abs(b.x - a.x) < 0.5 && Math.abs(b.y - a.y) < 0.5) {
+        return Object.assign({ uniform: true }, base);
+    }
+
+    return Object.assign({ uniform: false, a, b }, base);
+}
+
+// Renk duraklarını σ ekseninde [sMin, sMax] aralığına yerleştirir.
+// Palet düğümleri rampanın kırılma noktalarıdır; γ = 1'de bunları koymak
+// geçişi birebir verir, γ ≠ 1'de aralar da örneklenir çünkü düğümler arası
+// artık doğrusal değildir.
+function addStressMapStops(grad, sMin, sMax, range) {
+    const r = range || stressFieldRange();
+    const span = sMax - sMin;
+    const ts = new Set([0, 1]);
+
+    if (span > STRESS_SPAN_EPS) {
+        STRESS_MAP_PALETTE.forEach(p => {
+            const t = (stressSigmaAtPos(p.u, r) - sMin) / span;
+            if (t > 0 && t < 1) ts.add(t);
+        });
+        if (stressGamma !== 1) {
+            for (let i = 1; i < 32; i++) ts.add(i / 32);
+        }
+    }
+
+    [...ts].sort((x, y) => x - y).forEach(t => {
+        const sigma = sMin + span * t;
+        grad.addColorStop(Math.max(0, Math.min(1, t)), stressMapColor(stressColorPos(sigma, r)));
+    });
+}
+
+function getStressMapFill(targetCtx, geo) {
+    if (geo.uniform) return stressMapColor(stressColorPos(geo.sigmaMax, geo.range));
+    const grad = targetCtx.createLinearGradient(geo.a.x, geo.a.y, geo.b.x, geo.b.y);
+    addStressMapStops(grad, geo.sigmaMin, geo.sigmaMax, geo.range);
+    return grad;
+}
+
+// Tuvalin sağ kenarındaki renk skalası: üstte büyük σ, altta küçük σ.
+// Tuvale çizildiği için PNG/SVG dışa aktarımına da dahil olur.
+function drawStressColorbar(geo) {
+
+    const colors = getCanvasColors();
+    const W = canvas.width, H = canvas.height;
+
+    const span = geo.barMax - geo.barMin;
+    const hi = Math.max(Math.abs(geo.barMin), Math.abs(geo.barMax));
+    const decimals = hi >= 100 ? 0 : (hi >= 10 ? 1 : 2);
+
+    ctx.setLineDash([]);
+    ctx.font = '11px sans-serif';
+
+    // Şerit, en geniş etiket sığacak kadar sola çekilir
+    const labelW = Math.max(
+        ctx.measureText(geo.barMax.toFixed(decimals)).width,
+        ctx.measureText(geo.barMin.toFixed(decimals)).width
+    );
+    const barW = 16;
+    const barH = Math.max(120, Math.min(280, H * 0.45));
+    const x = W - (barW + labelW + 23);
+    if (x < 60 || H < barH + 40) return;     // dar tuvalde skalayı gizle
+
+    // Sağ üstteki tuval kontrol butonlarının altında kal
+    let y = Math.max(120, (H - barH) / 2);
+    if (y + barH > H - 16) y = H - 16 - barH;
+    if (y < 8) return;
+
+    // Zemin paneli: tarafsız eksen kesitin dışına taşıp skalanın altından
+    // geçebildiği için skala kendi zemini üzerinde okunur kalsın
+    const padL = x - 36, padR = x + barW + 11 + labelW;
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = colors.background;
+    ctx.fillRect(padL, y - 26, padR - padL, barH + 38);
+    ctx.restore();
+    ctx.strokeStyle = colors.gridLineMajor;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(padL, y - 26, padR - padL, barH + 38);
+
+    // Şerit (alt uç barMin, üst uç barMax)
+    let barFill;
+    if (span <= STRESS_SPAN_EPS) {
+        barFill = stressMapColor(stressColorPos(geo.barMax, geo.range));
+    } else {
+        const grad = ctx.createLinearGradient(0, y + barH, 0, y);
+        addStressMapStops(grad, geo.barMin, geo.barMax, geo.range);
+        barFill = grad;
+    }
+    ctx.fillStyle = barFill;
+    ctx.fillRect(x, y, barW, barH);
+
+    ctx.strokeStyle = colors.textColor;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, barW, barH);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = colors.textColor;
+
+    if (span <= STRESS_SPAN_EPS) {
+        // Üniform gerilme: tek değer
+        ctx.fillText(geo.barMax.toFixed(decimals), x + barW + 7, y + barH / 2);
+    } else {
+        const sigmaToY = (s) => y + barH * (geo.barMax - s) / span;
+        const TICKS = 4;
+
+        for (let i = 0; i <= TICKS; i++) {
+            const s = geo.barMax - span * (i / TICKS);
+            const ty = sigmaToY(s);
+
+            ctx.strokeStyle = colors.textColor;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x + barW, ty);
+            ctx.lineTo(x + barW + 4, ty);
+            ctx.stroke();
+
+            ctx.fillStyle = colors.textColor;
+            ctx.fillText(s.toFixed(decimals), x + barW + 7, ty);
+        }
+
+        // Sabit ölçekte kesitin gerçek uçları skalanın neresine düşüyor?
+        // Bu işaretler olmadan "σ_ref'in ne kadarındayız" okunamaz.
+        if (geo.range.fixed) {
+            ctx.strokeStyle = colors.textColor;
+            ctx.lineWidth = 2;
+            [geo.sigmaMax, geo.sigmaMin].forEach(s => {
+                const my = sigmaToY(Math.max(geo.barMin, Math.min(geo.barMax, s)));
+                ctx.beginPath();
+                ctx.moveTo(x - 5, my);
+                ctx.lineTo(x, my);
+                ctx.stroke();
+            });
+        }
+
+        // σ = 0 tarafsız eksene karşılık gelir; aralığın içindeyse ayrıca işaretle
+        if (geo.barMin < 0 && geo.barMax > 0) {
+            const zy = sigmaToY(0);
+            ctx.strokeStyle = '#F27179';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x - 6, zy);
+            ctx.lineTo(x + barW, zy);
+            ctx.stroke();
+
+            // Sayısal etiketlerden biri zaten sıfırı gösteriyorsa metni tekrarlama
+            let alreadyLabelled = false;
+            for (let i = 0; i <= TICKS; i++) {
+                if (Math.abs(sigmaToY(geo.barMax - span * (i / TICKS)) - zy) < 6) {
+                    alreadyLabelled = true;
+                    break;
+                }
+            }
+            if (!alreadyLabelled) {
+                ctx.fillStyle = '#F27179';
+                ctx.textAlign = 'right';
+                ctx.fillText('0', x - 9, zy);
+                ctx.textAlign = 'left';
+            }
+        }
+    }
+
+    // Başlık
+    ctx.fillStyle = colors.textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('σ (MPa)', x + barW / 2, y - 8);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+}
+
 function drawStressDistribution() {
     if (rectangles.length === 0 && circles.length === 0) return;
-    if (Math.abs(calc.moment) < 1e-6) return;
+    // Eğilme momenti yoksa (merkezi yük) gerilme düzgün yayılıdır: tarafsız eksen yoktur ama diyagram
+    // (dikdörtgen) yine çizilir. Eskiden burada moment = 0 için çıkılıyordu ve aşağıdaki düzgün yayılı
+    // gerilme dalına hiç ulaşılmıyordu.
     if (Math.abs(calc.sigmaMax) < 1e-10 && Math.abs(calc.sigmaMin) < 1e-10) return;
 
     // VB projesindeki mantığı taklit ediyoruz
@@ -5032,8 +5943,9 @@ function drawStressDistribution() {
     const gradLen = Math.sqrt(Gx * Gx + Gy * Gy);
     
     let teDirX, teDirY, normX, normY, distMin, distMax;
+    const uniform = Math.abs(calc.moment) < 1e-6 || gradLen < 1e-15;
 
-    if (gradLen < 1e-15) {
+    if (uniform) {
         // Üniform gerilme durumu (Gradyan sıfır, T.E. sonsuzda)
         if (Math.abs(calc.sigmaMax) < 1e-10) return;
         
@@ -5061,7 +5973,8 @@ function drawStressDistribution() {
     const mDirY = Math.sin(mAngleRad);
 
     const dot = mDirX * teDirX + mDirY * teDirY;
-    const dirSign = dot >= 0 ? 1 : -1;
+    // Düzgün yayılı gerilmede moment yönü anlamsızdır: diyagram ekranda kesitin sağına (ızgarada −x) konur
+    const dirSign = uniform ? -1 : (dot >= 0 ? 1 : -1);
 
     // dirSign yönündeki diyagram yeri: Her zaman T.E. çizgisinin ucu
     // T.E.'nin merkezini (centroid projeksiyonu) bul ve onun üzerinden git
@@ -5320,19 +6233,20 @@ function drawStressDistribution() {
         ctx.setLineDash([]);
     };
 
-    if (gradLen >= 1e-15 && calc.minStressPoint) {
-        drawAlignedParallelLine(calc.minStressPoint, 'T1');
+    // T1 en büyük, T2 en küçük gerilmenin noktası (eskiden tuvalde tersiydi: T1 = σmin).
+    if (!uniform && calc.maxStressPoint) {
+        drawAlignedParallelLine(calc.maxStressPoint, 'T1');
 
-        const p = gridToScreen(calc.minStressPoint.x, calc.minStressPoint.y);
+        const p = gridToScreen(calc.maxStressPoint.x, calc.maxStressPoint.y);
         ctx.fillStyle = 'red';
         ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
         ctx.font = 'bold 12px sans-serif';
         ctx.fillText('T1', p.x + 5, p.y);
     }
-    if (gradLen >= 1e-15 && calc.maxStressPoint) {
-        drawAlignedParallelLine(calc.maxStressPoint, 'T2');
+    if (!uniform && calc.minStressPoint) {
+        drawAlignedParallelLine(calc.minStressPoint, 'T2');
 
-        const p = gridToScreen(calc.maxStressPoint.x, calc.maxStressPoint.y);
+        const p = gridToScreen(calc.minStressPoint.x, calc.minStressPoint.y);
         ctx.fillStyle = 'red';
         ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
         ctx.font = 'bold 12px sans-serif';
@@ -5379,7 +6293,7 @@ function drawMomentVector() {
         cy + len * Math.sin(phiRad)
     );
 
-    ctx.strokeStyle = '#F27179';
+    ctx.strokeStyle = MOMENT_VECTOR_COLOR;
     ctx.lineWidth = 4; // Daha kalın
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
@@ -5393,7 +6307,7 @@ function drawMomentVector() {
     drawArrowHead(end.x - 10 * Math.cos(angle), end.y - 10 * Math.sin(angle), angle);
 
     // Etiket (M)
-    ctx.fillStyle = '#F27179';
+    ctx.fillStyle = MOMENT_VECTOR_COLOR;
     ctx.font = 'italic bold 16px "Times New Roman"';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -5987,6 +6901,35 @@ class SVGContext {
     createPattern() { return null; }
     drawImage() {}
 
+    // Gerilme haritası ve renk skalası için doğrusal gradyan desteği.
+    // Canvas ile aynı arayüz; dolgu anında <defs> içine bir <linearGradient>
+    // yazılır ve path'e url(#id) ile bağlanır.
+    createLinearGradient(x0, y0, x1, y1) {
+        return {
+            isSVGGradient: true,
+            x0: x0, y0: y0, x1: x1, y1: y1,
+            stops: [],
+            addColorStop(offset, color) { this.stops.push({ offset: offset, color: color }); }
+        };
+    }
+
+    registerGradient(g) {
+        if (!this.defs) this.defs = [];
+        if (!g.svgId) {
+            g.svgId = `vetinGrad${this.defs.length}`;
+            const stops = g.stops
+                .map(s => `<stop offset="${(s.offset * 100).toFixed(2)}%" stop-color="${s.color}" />`)
+                .join('');
+            // Koordinatlar ekran uzayında verildiği için userSpaceOnUse
+            this.defs.push(
+                `<linearGradient id="${g.svgId}" gradientUnits="userSpaceOnUse" ` +
+                `x1="${g.x0.toFixed(2)}" y1="${g.y0.toFixed(2)}" ` +
+                `x2="${g.x1.toFixed(2)}" y2="${g.y1.toFixed(2)}">${stops}</linearGradient>`
+            );
+        }
+        return `url(#${g.svgId})`;
+    }
+
     ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterClockwise) {
         this.arc(x, y, radiusX, startAngle, endAngle, counterClockwise);
     }
@@ -6004,6 +6947,10 @@ class SVGContext {
         }
         
         let deltaAngle = endAngle - startAngle;
+        if (Math.abs(deltaAngle) < 2 * Math.PI) {
+            if (counterClockwise && deltaAngle > 0) deltaAngle -= 2 * Math.PI;
+            if (!counterClockwise && deltaAngle < 0) deltaAngle += 2 * Math.PI;
+        }
         const totalSteps = Math.ceil(Math.abs(deltaAngle) / step) || 1;
         const actualStep = deltaAngle / totalSteps;
 
@@ -6027,6 +6974,7 @@ class SVGContext {
         const rule = (fillRule === 'evenodd') ? 'evenodd' : 'nonzero';
         let color = this.currentStyle.fillStyle || '#000000';
         
+        if (color && color.isSVGGradient) color = this.registerGradient(color);
         if (this.forceWhiteFill) color = '#FFFFFF';
         if (color === 'transparent') return;
 
@@ -6105,6 +7053,7 @@ class SVGContext {
         return `
 <svg xmlns="http://www.w3.org/2000/svg" width="${this.width}" height="${this.height}" viewBox="0 0 ${this.width} ${this.height}" style="background-color: #fff">
     <!-- Created by Vetin -->
+    ${this.defs ? '<defs>' + this.defs.join('') + '</defs>' : ''}
     ${this.elements.join('\n')}
 </svg>
         `.trim();

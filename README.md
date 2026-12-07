@@ -89,7 +89,7 @@ Upon modification of the cross-section, the following quantities are computed an
 
 ### Eccentric Loading Analysis
 
-The user specifies one or more point forces (P) applied at arbitrary locations on the cross-section. Each force is eccentric with respect to the centroid, generating both an axial resultant and bending moment components. An additional external central bending moment (M, φ<sub>M</sub>) may also be specified.
+The user specifies one or more point forces (P) applied at arbitrary locations on the cross-section. While a force is being placed or moved, its coordinates relative to the centroid G are shown next to the cursor, and every force in the results panel lists them as well (in the canvas axes: x positive to the left, y positive downwards, like x<sub>t</sub> and y<sub>t</sub>). By default a force snaps to the grid intersections; with **Snap loads to grid** switched off (left panel) it can be placed or moved freely (rounded to 0.1 mm). Holding Shift while moving a force locks it to a horizontal or vertical move. Each force is eccentric with respect to the centroid, generating both an axial resultant and bending moment components. An additional external central bending moment (M, φ<sub>M</sub>) may also be specified. Like the moment shown in the results panel, it is a **right-hand-rule vector** in the canvas axes (x to the left, y downwards; φ<sub>M</sub> is measured from x towards y), the same convention as the Bending application: the same M and φ<sub>M</sub> load the same face in both. For example, φ<sub>M</sub> = 0° puts the lower face in tension and the upper face in compression.
 
 **Point Force Input**
 
@@ -117,7 +117,7 @@ Upon specification of the loads, the following quantities are computed:
 
 **Neutral Axis**
 - φ<sub>n</sub> — inclination of the neutral axis
-- x<sub>t</sub>, y<sub>t</sub> — coordinates of the intersection of the neutral axis with the section boundary
+- x<sub>t</sub>, y<sub>t</sub> — intercepts of the neutral axis with the centroidal x and y axes, signed in the canvas axes (x positive to the left, y positive downwards, as the axis arrows show)
 
 **Normal Stress**
 - σ<sub>max</sub> — maximum normal (tensile) stress
@@ -132,7 +132,8 @@ The main canvas renders the following overlays simultaneously, each toggleable i
 | **Centroidal Axes** | Centroidal x–y axis system |
 | **Principal Axes** | Rotated axis system aligned with the principal inertia directions |
 | **Neutral Axis** | Line of zero normal stress for the current load state |
-| **Stress Distribution** | Colour-mapped normal stress field over the cross-section |
+| **Stress Map** | Total normal stress on the section and on the 3D member, including its deformed shape. Compression is blue, tension is red, and zero stress is neutral. The SVG export includes the map and its MPa legend. |
+| **Stress Distribution** | Linear normal stress diagram beside the section, with the extreme points T1 (largest stress) and T2 (smallest stress); for a centric load (no bending moment) a uniform diagram without a neutral axis |
 | **Force / Moment Vector** | Graphical representation of applied forces and the equivalent moment |
 | **Moment Components** | Decomposition of M into M<sub>x</sub> and M<sub>y</sub> |
 | **Dimension Lines** | Overall section dimensions |
@@ -140,11 +141,14 @@ The main canvas renders the following overlays simultaneously, each toggleable i
 | **Element Centroids** | Centroid markers for each primitive |
 | **Geometric Centroid** | Centroid of the composite section |
 
+The **Stress Map** uses the section's stress extrema in **Automatic** mode. Select **Fixed** and enter a reference stress in MPa to compare load cases on the same symmetric scale. Values beyond the reference take the end colour. The **Color spread** (γ) setting ranges from 0.2 to 5, with 1 giving a linear ramp. The application remembers the scale mode, reference stress and γ.
+
 ### 3D Visualisation
 
 An interactive three-dimensional view renders the cross-section extruded along the member axis using **Three.js (WebGL)**:
 
 - Adjustable **bar length**
+- **Deformation** shows bending and axial shortening or extension from the calculated stress field. **Magnification** scales this illustration (1× uses the automatic scale). Displacements are illustrative because the model has no elastic modulus input.
 - Toggleable **wireframe** and **edge** display
 - **Orbit control** — left-drag to rotate, right-drag to zoom
 - Preset camera views: isometric, top, front, side
@@ -158,7 +162,24 @@ An interactive three-dimensional view renders the cross-section extruded along t
 ### Interface Options
 
 - **Three display themes** — Light, Dark, and **Blueprint** (technical-drawing style)
-- **Responsive layout** — Adjustable split between the drawing canvas and the 3D panel via a draggable resizer
+- **Responsive layout** — Adjustable split between the drawing canvas and the 3D panel via a draggable resizer. On narrow screens (below 860 px, e.g. phones) the panels stack: the drawing canvas comes first, followed by the settings and the results; with the 3D view open the canvas and the 3D panel stack as well
+- **Remembered language** — The selected language is stored (key `vetinLanguage`, shared by the vetin applications) and restored on the next visit; the theme is remembered as well
+- **App switcher** — A 3×3 grid button beside the logo opens a menu linking to the other vetin applications
+- **Startup screen** — On launch, choose between a new model, opening a project file, or one of seven ready-made examples (can be disabled with *Don't show again*)
+
+### Ready-made Examples
+
+Each example illustrates a distinct aspect of eccentric axial loading rather than a variation in dimensions. The card thumbnails are generated from the model geometry itself. The expected results below were verified independently of the application (hand calculation and an equilibrium-based solution) and are checked by the test suite (units: mm, kN, MPa; compression negative).
+
+| Example | Concept | Input | Expected result |
+|---|---|---|---|
+| **Kern Limit** | Load on the kern boundary (e = h/6): zero stress at one edge | 200 × 300 rectangle, P = −300 kN at 50 mm from the centroid | σ = −10.00 / 0.00 |
+| **Biaxial Eccentricity** | Superposition of two bending components; inclined neutral axis; tension at the opposite corner when the load leaves the kern rhombus | 300 × 400 rectangle, P = −600 kN at (50, 50) mm | σ = −13.75 / +3.75 |
+| **T-Section** | Eccentricity is measured from the centroid, not from the geometric mid-height | Flange 200 × 40, web 40 × 160, P = −144 kN at mid-height | ȳ = 135.56 mm, σ = −23.81 / −3.44 |
+| **L-Section** | With I<sub>xy</sub> ≠ 0 the neutral axis is inclined even for a load eccentric in one direction only | L 150 × 100 × 20, P = −100 kN on the leg axis at centroid height | φ = 23.05°, σ = −54.06 / +22.58 |
+| **Column with Corbel** | Resultant of several loads; a load outside the section | 300 × 300 square, −400 kN at the centroid + −100 kN at 300 mm | e = 60 mm, σ = −12.22 / +1.11 |
+| **Moment Equivalence** | A central load with a moment equals a load shifted by e = M/N | Ø200 circle, P = −200 kN at the centroid + M = 10 kNm | σ = −19.10 / +6.37 (e = 50 mm) |
+| **Notched Bar** | Eccentric tension: loss of section shifts the centroid and doubles the stress | 60 × 20 net section, P = +60 kN at 10 mm from the net centroid | σ = 100.0 / 0.0 |
 
 ---
 
@@ -219,7 +240,9 @@ eccentricity/
 ├── icon.svg                # Source vector icon
 ├── IUC.svg                 # İstanbul University-Cerrahpaşa logo
 ├── icon-192.png            # PWA icon (192 × 192 px)
-└── icon-512.png            # PWA icon (512 × 512 px)
+├── icon-512.png            # PWA icon (512 × 512 px)
+│
+└── tests/                  # Dependency-free test suite (node tests/run.js)
 ```
 
 ---
@@ -237,8 +260,8 @@ As the application comprises static files only, it may be served locally using a
 
 ```bash
 # Clone the repository
-git clone https://github.com/rasimtemur/vetin-momentofinertia.git
-cd vetin-momentofinertia
+git clone https://github.com/rasimtemur/vetin-eccentricity.git
+cd vetin-eccentricity
 
 # Python 3 — built-in HTTP server
 python -m http.server 8000
@@ -249,6 +272,19 @@ npx serve .
 
 Navigate to `http://localhost:8000` in a web browser to launch the application.
 
+### Running the Tests
+
+The test suite requires only Node.js (no package installation):
+
+```bash
+node tests/run.js            # all tests
+node tests/run.js notch      # tests whose name contains "notch"
+```
+
+Besides the ready-made examples, the suite checks the closed-form section properties against a fine numerical integration of the application's own shape definition (including all half and quarter circle orientations), the neutral-axis intercepts against the kern-radius relation, the service worker's cache clean-up (it must delete only this application's old caches), language persistence, the narrow-screen layout rules, and the repository links. The tests that need PolyBool (voids that extend past a solid, span several solids or intersect each other; thin solid overlaps) use the copy in the sibling `bending` project when it is present and are skipped otherwise.
+
+It loads every ready-made example through the same path as opening a project file and compares the results with independently derived values.
+
 ### Installation as a Progressive Web App
 
 On browsers supporting the PWA specification (Chromium-based browsers, Firefox, Safari on iOS), the application may be installed to the device home screen or desktop via the browser's **"Install"** or **"Add to Home Screen"** functionality, enabling offline access.
@@ -257,13 +293,14 @@ On browsers supporting the PWA specification (Chromium-based browsers, Firefox, 
 
 ## 📖 Usage
 
+0. **Start** — On the startup screen, pick a ready-made example to explore a worked case, open a saved project, or start a new model.
 1. **Draw the cross-section** — Select a drawing tool from the toolbar and click-drag on the canvas to add rectangular or circular primitives. Use the subtract variants to create openings.
 2. **Edit elements** — Switch to **Edit** mode to reposition or resize individual elements by dragging their handles.
 3. **Read the section properties** — The area (A), centroidal moments of inertia (I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub>), principal moments (I<sub>1</sub>, I<sub>2</sub>, φ), and extreme fibre distances (e<sub>xL</sub>, e<sub>xR</sub>, e<sub>yT</sub>, e<sub>yB</sub>) are updated immediately in the right panel.
 4. **Apply eccentric loads** — Select the **Point Load** tool and click on the section to place one or more point forces P at their application points. Optionally, enter an additional external central moment M and its inclination φ<sub>M</sub>.
 5. **Read the load resultants** — The total axial force (N) and the equivalent bending moment components (M<sub>x</sub>, M<sub>y</sub>) at the centroid are displayed in the results panel.
 6. **Read the stress results** — The neutral axis orientation (φ<sub>n</sub>) and the extreme stresses (σ<sub>max</sub>, σ<sub>min</sub>) are displayed in the results panel.
-7. **Inspect the stress distribution** — Enable the **Stress Distribution** overlay to visualise the colour-mapped normal stress field over the cross-section.
+7. **Inspect the stress distribution** — Enable the **Stress Distribution** overlay to draw the normal stress diagram beside the cross-section.
 8. **Activate the 3D view** — Toggle **3D View** to open the three-dimensional WebGL panel and inspect the member geometry and stress state.
 9. **Export** — Save the section drawing as an SVG file, or save the complete project to a JSON file for later use.
 
@@ -285,6 +322,8 @@ The centroid and second moments of area of the composite section are computed by
 
   where dₓ,ᵢ and dᵧ,ᵢ are the distances from the composite centroid to the centroid of element i. Subtracted regions contribute with a negative area.
 
+Every primitive is integrated in **closed form** (rectangles by separable integrals; full, half and quarter circles by polar integrals), so the results are exact: a 10 × 10 mm square gives I<sub>x</sub> = 833.33 mm⁴. (Earlier versions summed 1 mm grid cells, which gave 825 mm⁴ — an error of about 1/h², reaching 10–20 % when an edge fell on a cell centre.) A void is subtracted in closed form when it lies entirely inside one solid and does not intersect another void. Otherwise — a void that extends past the solid, spans several solids, or intersects another void — only the part of the voids that lies inside the solids is removed, by polygon clipping (PolyBool, 720 vertices per full circle). Solids must not overlap; the overlap test uses the exact overlapped area, so even a very thin overlap is detected.
+
 ### Principal Moments of Inertia
 
 The principal second moments of area are obtained from the centroidal moments by the transformation:
@@ -300,13 +339,13 @@ Each point force Pᵢ applied at coordinates (xᵢ, yᵢ) relative to the centro
 - An axial force contribution: N = ΣPᵢ
 - Bending moment contributions: M<sub>x</sub> = Σ Pᵢ · (ȳ − yᵢ),  &ensp; M<sub>y</sub> = Σ Pᵢ · (xᵢ − x̄)
 
-Any externally specified central moment components are added directly to M<sub>x</sub> and M<sub>y</sub>.
+These are the moment components in the sign convention of the stress formula below. An external central moment (M, φ<sub>M</sub>) is a right-hand-rule vector (M cos φ<sub>M</sub>, M sin φ<sub>M</sub>); in that convention it enters reversed: M<sub>x</sub> ← M<sub>x</sub> − M cos φ<sub>M</sub>, M<sub>y</sub> ← M<sub>y</sub> − M sin φ<sub>M</sub>. The results panel and the moment arrow show the opposite vector, −(M<sub>x</sub>, M<sub>y</sub>), i.e. the total moment as a right-hand-rule vector, so the moment shown is exactly the one the stress is computed from. (Earlier versions added the external moment with the other sign: a force and an external moment could cancel in the stress while the panel showed their sum.)
 
 ### Normal Stress
 
-For a section subjected to an axial force N and biaxial bending with moment components M<sub>x</sub> and M<sub>y</sub> about the centroidal axes, the normal stress at a point (x, y) is:
+For a section subjected to an axial force N and biaxial bending with moment components M<sub>x</sub> and M<sub>y</sub> about the centroidal axes, the normal stress at a point (x, y) — measured from the centroid in the canvas axes, x positive to the left and y positive downwards — is:
 
-σ(x, y) = N/A + (M<sub>x</sub> · I<sub>y</sub> + M<sub>y</sub> · I<sub>xy</sub>) / (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) · y − (M<sub>y</sub> · I<sub>x</sub> + M<sub>x</sub> · I<sub>xy</sub>) / (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) · x
+σ(x, y) = N/A + (M<sub>x</sub> · I<sub>xy</sub> + M<sub>y</sub> · I<sub>x</sub>) / (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) · x − (M<sub>x</sub> · I<sub>y</sub> + M<sub>y</sub> · I<sub>xy</sub>) / (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) · y
 
 The first term represents the uniform normal stress due to the axial resultant; the second and third terms represent the bending stress.
 
@@ -314,11 +353,11 @@ The first term represents the uniform normal stress due to the axial resultant; 
 
 The neutral axis is the locus of points where σ = 0. For combined axial and bending loading, its x- and y-intercepts with the centroidal axes are:
 
-x<sub>t</sub> = N · (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) / (A · (M<sub>x</sub> · I<sub>xy</sub> + M<sub>y</sub> · I<sub>x</sub>))
+x<sub>t</sub> = −N · (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) / (A · (M<sub>x</sub> · I<sub>xy</sub> + M<sub>y</sub> · I<sub>x</sub>))
 
 y<sub>t</sub> = N · (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) / (A · (M<sub>x</sub> · I<sub>y</sub> + M<sub>y</sub> · I<sub>xy</sub>))
 
-When N = 0 (pure bending), the neutral axis passes through the centroid.
+When N = 0 (pure bending), the neutral axis passes through the centroid. When there is no bending moment (centric load), the stress is uniform, σ = N/A, and there is no neutral axis.
 
 ---
 
@@ -346,7 +385,7 @@ Vetin is a collection of open-source, browser-based computational tools develope
 
 <p align="center">
   <i>Developed in support of engineering education.</i><br>
-  <a href="https://github.com/rasimtemur/vetin-momentofinertia">GitHub</a> ·
+  <a href="https://github.com/rasimtemur/vetin-eccentricity">GitHub</a> ·
   <a href="https://opensource.org/licenses/MIT">MIT License</a> ·
   <a href="https://www.iuc.edu.tr">İstanbul University-Cerrahpaşa</a>
 </p>
