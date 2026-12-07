@@ -242,6 +242,8 @@ eccentricity/
 ├── icon-192.png            # PWA icon (192 × 192 px)
 ├── icon-512.png            # PWA icon (512 × 512 px)
 │
+├── screenshots/            # Image shown in this README (not loaded by the app)
+│
 └── tests/                  # Dependency-free test suite (node tests/run.js)
 ```
 
