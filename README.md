@@ -163,7 +163,7 @@ An interactive three-dimensional view renders the cross-section extruded along t
 
 - **Three display themes** — Light, Dark, and **Blueprint** (technical-drawing style)
 - **Responsive layout** — Adjustable split between the drawing canvas and the 3D panel via a draggable resizer. On narrow screens (below 860 px, e.g. phones) the panels stack: the drawing canvas comes first, followed by the settings and the results; with the 3D view open the canvas and the 3D panel stack as well
-- **Remembered language** — The selected language is stored (key `vetinLanguage`, shared by the vetin applications) and restored on the next visit; the theme is remembered as well
+- **Remembered language** — The selected language is stored (key `selectedLanguage`, shared by the vetin applications) and restored on the next visit; the theme is remembered as well, and while no theme has been chosen the operating system's light/dark preference is followed
 - **App switcher** — A 3×3 grid button beside the logo opens a menu linking to the other vetin applications
 - **Startup screen** — On launch, choose between a new model, opening a project file, or one of seven ready-made examples (can be disabled with *Don't show again*)
 

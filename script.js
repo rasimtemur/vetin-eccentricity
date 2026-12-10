@@ -239,8 +239,15 @@ let calc = {
 // bir okuma uygulamanın hiç açılmamasına yol açar; bütün erişim buradan geçer.
 const THEME_KEY = 'theme';
 // Dil anahtarı vetin uygulamaları arasında ORTAKTIR (aynı kaynakta yayınlanırlar): birinde seçilen dil
-// öbürüne geçince korunsun. (Açılış ekranı anahtarı ise bilerek projeye özeldir; bkz. STARTUP_HIDE_KEY.)
-const LANG_KEY = 'vetinLanguage';
+// öbürüne geçince korunsun; ana sayfa, beam, planestress ve planestrain de aynı anahtarı kullanır.
+// (Açılış ekranı anahtarı ise bilerek projeye özeldir; bkz. STARTUP_HIDE_KEY.)
+const LANG_KEY = 'selectedLanguage';
+// Bu uygulamanın eski sürümü dili burada saklıyordu; yalnız geri uyum için OKUNUR, yazılmaz.
+const LEGACY_LANG_KEY = 'vetinLanguage';
+// Ortak anahtarda Çince 'cn' diye saklanır (ana sayfa, beam, planestress, planestrain ve atlas böyle
+// adlandırır); bu uygulamanın sözlüğünde 'zh'.
+const toSharedLang = (lang) => (lang === 'zh' ? 'cn' : lang);
+const fromSharedLang = (lang) => (lang === 'cn' ? 'zh' : lang);
 
 function prefGet(key, fallback = null) {
     try {
@@ -269,9 +276,19 @@ function updateThemeSubmenuActive() {
     });
 }
 
+// Kayıtlı tema yokken işletim sisteminin tercihi izlenir (ana sayfa, beam ve atlas da böyle yapar).
+function systemTheme() {
+    try {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch (e) {
+        return 'light';
+    }
+}
+
 function initTheme() {
-    const savedTheme = prefGet(THEME_KEY, 'light');
-    setTheme(savedTheme, false);
+    // Sistemden türetilen tema kaydedilmez: yalnız kullanıcının bilinçli seçimi kalıcı olur. Kaydedilseydi
+    // ilk ziyaret 'light'ı depoya yazar, ana sayfanın ve öteki uygulamaların sistem tercihini ezerdi.
+    setTheme(prefGet(THEME_KEY) || systemTheme(), false, false);
 
     const settingsMenuBtn = document.getElementById('settings-menu-toggle-left');
     const settingsMenu = document.getElementById('settingsMenuLeft');
@@ -344,9 +361,9 @@ function initAppSwitcher() {
     });
 }
 
-function setTheme(theme, shouldRedraw = true) {
+function setTheme(theme, shouldRedraw = true, persist = true) {
     document.documentElement.setAttribute('data-theme', theme);
-    prefSet(THEME_KEY, theme);
+    if (persist) prefSet(THEME_KEY, theme);
     updateThemeSubmenuActive();
 
     if (shouldRedraw) {
@@ -473,12 +490,8 @@ function init() {
             if (panelSection) panelSection.style.display = 'none';
         }
 
-        // Update Footer Title
-        const footerTitleEl = document.querySelector('[data-i18n="footerTitle"]');
-        if (footerTitleEl) {
-            footerTitleEl.removeAttribute('data-i18n');
-            footerTitleEl.textContent = modeTitle;
-        }
+        // Alt bilgideki ad (data-i18n="footerTitle") sözlükten gelir ve dil değişince çevrilir;
+        // eskiden burada Türkçe sabitle ezilip her dilde Türkçe kalıyordu.
     }
 
     setupEventListeners();
@@ -522,11 +535,13 @@ function init() {
 // açılış ekranı) setLanguage → 'languageChanged' ile değiştiğinden kayıt tek yerden yapılır.
 function initLanguage() {
     window.addEventListener('languageChanged', (e) => {
-        if (e && e.detail && e.detail.language) prefSet(LANG_KEY, e.detail.language);
+        if (e && e.detail && e.detail.language) prefSet(LANG_KEY, toSharedLang(e.detail.language));
     });
 
-    const saved = prefGet(LANG_KEY);
-    if (!saved || saved === currentLanguage || !translations[saved]) return;
+    // Ortak anahtar önce, eski anahtar sonra. Bu uygulamanın sözlüğünde olmayan bir dil (başka bir
+    // uygulamanın 33 dilinden biri) atlanır.
+    const saved = [prefGet(LANG_KEY), prefGet(LEGACY_LANG_KEY)].map(fromSharedLang).find(l => l && Object.prototype.hasOwnProperty.call(translations, l));   // çıplak translations[l] 'constructor' gibi prototip adlarını geçerli sayardı
+    if (!saved || saved === currentLanguage) return;
     // Düğmeye tıklamak hem dili değiştirir hem etkin dil işaretini (ve ek dil menüsünü) günceller
     const btn = document.querySelector(`.language-switcher button[data-lang="${saved}"], #moreLangsDropdown button[data-lang="${saved}"]`);
     if (btn) btn.click(); else setLanguage(saved);

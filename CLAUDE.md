@@ -131,10 +131,18 @@ doğrudan `localStorage` çağırma. Tema okuması `init()`'in ilk işidir; koru
 uygulama hiç açılmazdı. Seçili temanın işareti depodan değil `data-theme`'den okunur.
 
 Dil de saklanır: `initLanguage()` (`init` içinde, `setupEventListeners`'tan sonra) `languageChanged`
-olayını dinleyip `LANG_KEY` (`vetinLanguage`) yazar ve açılışta kayıtlı dili geri yükler (düğmeye
+olayını dinleyip `LANG_KEY` (`selectedLanguage`) yazar ve açılışta kayıtlı dili geri yükler (düğmeye
 tıklayarak: etkin dil işareti ve ek dil menüsü de güncellensin). Bu anahtar bilerek vetin uygulamaları
-arasında ORTAKTIR (aynı kaynakta yayınlanırlar); öteki uygulamalar henüz okumuyor/yazmıyor. Açılış ekranı
-anahtarı ise bilerek projeye özeldir.
+arasında ORTAKTIR (aynı kaynakta yayınlanırlar): ana sayfa, beam, planestress, planestrain ve öteki
+uygulamalar da bunu okur/yazar. Ortak anahtarda Çince `cn`'dir, bu uygulamanın sözlüğünde `zh`:
+`toSharedLang`/`fromSharedLang` çevirir. Eski sürümün `vetinLanguage` anahtarı yalnız geri uyum için,
+ortak anahtar yoksa ya da sözlükte olmayan bir dil taşıyorsa OKUNUR; hiç yazılmaz. Açılış ekranı anahtarı
+ise bilerek projeye özeldir.
+
+Tema: kayıtlı tema yokken `systemTheme()` ile işletim sisteminin tercihi uygulanır ve KAYDEDİLMEZ
+(`setTheme(theme, shouldRedraw, persist = false)`); yalnız kullanıcının bilinçli seçimi `theme` anahtarına
+yazılır. Açılışta 'light' yazılsaydı bu uygulamanın ilk ziyareti ana sayfanın ve öteki uygulamaların sistem
+tercihini ezerdi.
 
 ## Doğrulama
 
@@ -154,7 +162,7 @@ node tests/run.js kesit      # kesit özellikleri (kapalı form ↔ örnekleme)
 - `tests/neutral.test.js`: x_t, y_t (çekirdek yarıçapı bağıntısı), gerilme diyagramı, T1/T2 adları.
 - `tests/moment.test.js`: moment işaret kuralı. Eğilme uygulamasından ÖLÇÜLMÜŞ tablo (aynı kesit, M, φ → aynı
   σ, köşe, α), rapordaki 03 örneği, panel momentinin gerilme alanını yeniden üretmesi.
-- `tests/pwa.test.js`: sw.js yalnız kendi önbelleklerini siler (vm'de sahte `caches`), dil kalıcılığı,
+- `tests/pwa.test.js`: sw.js yalnız kendi önbelleklerini siler (vm'de sahte `caches`), dil kalıcılığı (ortak anahtar, cn↔zh, eski anahtar), tema (sistem tercihi kaydedilmez),
   0 boyutlu tuval, dar ekran CSS kuralı, GitHub bağlantıları.
 - `tests/startup.test.js`: her hazır model hatasız yüklenir ve beklenen A, Ix, Iy, Ixy,
   σmax, σmin ve uç gerilmenin KONUMUNU verir. Beklenenler uygulamanın formüllerini

@@ -1,10 +1,10 @@
 {
-  "name": "Vetin - Dış Merkezlik",
-  "short_name": "Vetin",
+  "name": "vetin : Dış Merkezlik",
+  "short_name": "vetin Dış Merkez",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2c3e50",
+  "theme_color": "#1C3E68",
   "description": "Normal kuvvette dış merkezlik analizi için mühendislik aracı.",
   "icons": [
     {

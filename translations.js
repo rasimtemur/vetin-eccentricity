@@ -2094,6 +2094,8 @@ function t(key) {
 function setLanguage(lang) {
     if (translations[lang]) {
         currentLanguage = lang;
+        // Sayfa dili: ekran okuyucu telaffuzu, heceleme ve CSS büyük harf dönüşümü (Türkçe i→İ) buna bakar
+        document.documentElement.lang = lang;
         applyTranslations();
 
         // Dil değişikliği event'i

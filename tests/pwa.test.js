@@ -90,25 +90,30 @@ test('dil: seçilen dil ortak anahtara kaydedilir (panel, ek menü ve açılış
     run('initLanguage()');
     run(`setLanguage('de')`);
     listeners.languageChanged({ detail: { language: 'de' } });
-    assert.equal(ctx.localStorage.getItem('vetinLanguage'), 'de');
+    assert.equal(ctx.localStorage.getItem('selectedLanguage'), 'de');
     listeners.languageChanged({ detail: { language: 'ja' } });
-    assert.equal(ctx.localStorage.getItem('vetinLanguage'), 'ja', 'son seçim kalır');
+    assert.equal(ctx.localStorage.getItem('selectedLanguage'), 'ja', 'son seçim kalır');
     listeners.languageChanged({});   // detail'siz olay depoyu bozmaz
-    assert.equal(ctx.localStorage.getItem('vetinLanguage'), 'ja');
+    assert.equal(ctx.localStorage.getItem('selectedLanguage'), 'ja');
 });
 
 test('dil: açılışta kayıtlı dil geri yüklenir; geçersiz ya da boş kayıt Türkçe bırakır', () => {
     let a = langApp();
     assert.equal(a.run('currentLanguage'), 'tr', 'varsayılan');
-    a.ctx.localStorage.setItem('vetinLanguage', 'en');
+    a.ctx.localStorage.setItem('selectedLanguage', 'en');
     a.run('initLanguage()');
     assert.equal(a.run('currentLanguage'), 'en', 'kayıtlı dil yüklendi');
     assert.equal(a.run(`t('appMenuAbout')`), a.run(`translations.en.appMenuAbout`), 'çeviriler o dilde');
 
     a = langApp();
-    a.ctx.localStorage.setItem('vetinLanguage', 'xx');
+    a.ctx.localStorage.setItem('selectedLanguage', 'xx');
     a.run('initLanguage()');
     assert.equal(a.run('currentLanguage'), 'tr', 'bilinmeyen dil yok sayılır');
+
+    a = langApp();
+    a.ctx.localStorage.setItem('selectedLanguage', 'constructor');
+    a.run('initLanguage()');
+    assert.equal(a.run('currentLanguage'), 'tr', 'prototip adları (constructor) dil sayılmaz');
 
     a = langApp();
     a.run('initLanguage()');
@@ -117,7 +122,7 @@ test('dil: açılışta kayıtlı dil geri yüklenir; geçersiz ya da boş kayı
 
 test('dil: kayıtlı dil için düğme varsa düğmeye tıklanır (etkin dil işareti ve ek dil menüsü güncellensin)', () => {
     const a = langApp();
-    a.ctx.localStorage.setItem('vetinLanguage', 'fr');
+    a.ctx.localStorage.setItem('selectedLanguage', 'fr');
     let clicked = null;
     a.ctx.document.querySelector = (sel) => (sel.includes('data-lang="fr"') ? { click: () => { clicked = 'fr'; a.run(`setLanguage('fr')`); } } : null);
     a.run('initLanguage()');
@@ -131,4 +136,80 @@ test('dil: tercih deposu istisna atsa da açılış çalışır', () => {
     a.run('initLanguage()');
     assert.equal(a.run('currentLanguage'), 'tr');
     a.listeners.languageChanged({ detail: { language: 'en' } });   // yazma da sessizce başarısız olur
+});
+
+// Ortak anahtar 'selectedLanguage': ana sayfa, beam, planestress ve planestrain da bunu okur/yazar.
+// Çince orada 'cn', bu uygulamanın sözlüğünde 'zh'.
+test('dil: Çince ortak anahtarda cn, bu uygulamada zh olarak geçer', () => {
+    const { ctx, run, listeners } = langApp();
+    run('initLanguage()');
+    listeners.languageChanged({ detail: { language: 'zh' } });
+    assert.equal(ctx.localStorage.getItem('selectedLanguage'), 'cn', 'ortak anahtara cn yazılır');
+
+    const a = langApp();
+    a.ctx.localStorage.setItem('selectedLanguage', 'cn');
+    a.run('initLanguage()');
+    assert.equal(a.run('currentLanguage'), 'zh', 'cn okununca zh uygulanır');
+});
+
+test('dil: eski vetinLanguage anahtarı yalnız ortak anahtar yokken okunur ve hiç yazılmaz', () => {
+    let a = langApp();
+    a.ctx.localStorage.setItem('vetinLanguage', 'de');
+    a.run('initLanguage()');
+    assert.equal(a.run('currentLanguage'), 'de', 'eski anahtar geri uyum için okunur');
+    a.listeners.languageChanged({ detail: { language: 'fr' } });
+    assert.equal(a.ctx.localStorage.getItem('vetinLanguage'), 'de', 'eski anahtara yazılmaz');
+    assert.equal(a.ctx.localStorage.getItem('selectedLanguage'), 'fr');
+
+    a = langApp();
+    a.ctx.localStorage.setItem('vetinLanguage', 'de');
+    a.ctx.localStorage.setItem('selectedLanguage', 'en');
+    a.run('initLanguage()');
+    assert.equal(a.run('currentLanguage'), 'en', 'ortak anahtar eskisinden üstündür');
+
+    // Ortak anahtardaki dil bu sözlükte yoksa (başka uygulamanın dili) eski anahtara düşülür
+    a = langApp();
+    a.ctx.localStorage.setItem('selectedLanguage', 'xx');
+    a.ctx.localStorage.setItem('vetinLanguage', 'it');
+    a.run('initLanguage()');
+    assert.equal(a.run('currentLanguage'), 'it');
+});
+
+// --- Tema ---
+// Kayıtlı tema yokken işletim sistemi izlenir; türetilen tema kaydedilmez (kaydedilseydi bu uygulamanın
+// ilk ziyareti 'light'ı depoya yazar, ana sayfanın ve öteki uygulamaların sistem tercihini ezerdi).
+function themeApp(systemDark) {
+    const app = loadApp();
+    app.context.matchMedia = () => ({ matches: systemDark });
+    return { ctx: app.context, run: (c) => app.run(c), theme: () => app.context.document.documentElement.getAttribute('data-theme') };
+}
+
+test('tema: kayıtlı tema yokken sistem tercihi uygulanır ve depoya yazılmaz', () => {
+    let a = themeApp(true);
+    a.run('initTheme()');
+    assert.equal(a.theme(), 'dark', 'sistem koyuysa koyu');
+    assert.equal(a.ctx.localStorage.getItem('theme'), null, 'türetilen tema kaydedilmez');
+
+    a = themeApp(false);
+    a.run('initTheme()');
+    assert.equal(a.theme(), 'light');
+    assert.equal(a.ctx.localStorage.getItem('theme'), null);
+});
+
+test('tema: kayıtlı tema (blueprint dahil) sistem tercihine üstündür; kullanıcı seçimi kaydedilir', () => {
+    const a = themeApp(true);
+    a.ctx.localStorage.setItem('theme', 'blueprint');
+    a.run('initTheme()');
+    assert.equal(a.theme(), 'blueprint');
+
+    a.run(`setTheme('light', false)`);
+    assert.equal(a.theme(), 'light');
+    assert.equal(a.ctx.localStorage.getItem('theme'), 'light', 'kullanıcı seçimi kalıcıdır');
+});
+
+test('tema: sistem tercihi okunamazsa (matchMedia yok ya da istisna atar) açık tema', () => {
+    const a = themeApp(false);
+    a.ctx.matchMedia = () => { throw new Error('yok'); };
+    a.run('initTheme()');
+    assert.equal(a.theme(), 'light');
 });
