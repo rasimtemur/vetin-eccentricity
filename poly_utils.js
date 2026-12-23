@@ -403,6 +403,8 @@ function shapesOverlapExact(a, b) {
 // gradyana dik teğet noktalarında ve iki sınırın kesiştiği yerlerde. Eskiden yalnız katıların kendi
 // köşelerine bakılıyordu; köşesi boşlukla kesilmiş kesitte σ artık var olmayan köşeden okunuyordu.
 
+const TOUCH_TOL = 1e-7;   // mm
+
 // Şeklin sınırı: doğru parçaları {p, q} ve yaylar {cx, cy, r, a, sweep}
 function shapeEdges(s) {
     const loop = pts => pts.map((p, i) => ({ p, q: pts[(i + 1) % pts.length] }));
@@ -426,7 +428,7 @@ function edgeCrossings(e, f) {
     if (e.r !== undefined && f.r === undefined) return edgeCrossings(f, e);
     if (e.r !== undefined) {
         const dx = f.cx - e.cx, dy = f.cy - e.cy, d = Math.hypot(dx, dy);
-        if (d < 1e-12 || d > e.r + f.r || d < Math.abs(e.r - f.r)) return [];
+        if (d < 1e-12 || d > e.r + f.r + TOUCH_TOL || d < Math.abs(e.r - f.r) - TOUCH_TOL) return [];
         const m = (d * d + e.r * e.r - f.r * f.r) / (2 * d);
         const h = Math.sqrt(Math.max(0, e.r * e.r - m * m));
         return [h, -h].map(k => [e.cx + (m * dx - k * dy) / d, e.cy + (m * dy + k * dx) / d])
@@ -443,8 +445,9 @@ function edgeCrossings(e, f) {
     }
     const wx = e.p[0] - f.cx, wy = e.p[1] - f.cy;
     const A = ux * ux + uy * uy, B = ux * wx + uy * wy, D = B * B - A * (wx * wx + wy * wy - f.r * f.r);
-    if (A === 0 || D < 0) return [];
-    return [(-B - Math.sqrt(D)) / A, (-B + Math.sqrt(D)) / A].filter(inUnit)
+    if (A === 0 || D < -2 * A * f.r * TOUCH_TOL) return [];
+    const q = Math.sqrt(Math.max(0, D));
+    return [(-B - q) / A, (-B + q) / A].filter(inUnit)
         .map(t => [e.p[0] + t * ux, e.p[1] + t * uy])
         .filter(p => onArc(f, Math.atan2(p[1] - f.cy, p[0] - f.cx)));
 }
@@ -499,4 +502,55 @@ function materialBounds(solids, hs) {
     // (yalnız alanı 0'dan büyük kesitte çağrılır; aday kümesi o zaman boş kalmaz)
     const xs = stressCandidates(solids, hs, 1, 0).map(p => p.x), ys = stressCandidates(solids, hs, 0, 1).map(p => p.y);
     return { x1: Math.min(...xs), x2: Math.max(...xs), y1: Math.min(...ys), y2: Math.max(...ys) };
+}
+
+
+// =========================================================================
+// KESİT TEK PARÇA MI?
+// =========================================================================
+
+function onEdge(p, e) {
+    if (e.r !== undefined) {
+        return Math.abs(Math.hypot(p[0] - e.cx, p[1] - e.cy) - e.r) <= TOUCH_TOL && onArc(e, Math.atan2(p[1] - e.cy, p[0] - e.cx));
+    }
+    const ux = e.q[0] - e.p[0], uy = e.q[1] - e.p[1], L2 = ux * ux + uy * uy;
+    const t = L2 ? Math.max(0, Math.min(1, ((p[0] - e.p[0]) * ux + (p[1] - e.p[1]) * uy) / L2)) : 0;
+    return Math.hypot(p[0] - e.p[0] - t * ux, p[1] - e.p[1] - t * uy) <= TOUCH_TOL;
+}
+
+// Kesişmeyen iki katının sınırları ortak nokta taşıyor mu? (çakışık kenarların kesişimi boş döner; onları uçlar yakalar)
+function shapesTouch(s1, s2) {
+    const E = shapeEdges(s1), F = shapeEdges(s2);
+    const ends = L => L.filter(e => e.p).flatMap(e => [e.p, e.q]);
+    return E.some(e => F.some(f => edgeCrossings(e, f).length > 0))
+        || ends(E).some(p => F.some(f => onEdge(p, f))) || ends(F).some(p => E.some(e => onEdge(p, e)));
+}
+
+// Katılar birbirine (dolaylı da olsa) değiyor mu? Değmeyen parçalar gerçekte ayrı ayrı çalışır; uygulama
+// onları tek rijit kesit sayar, bu yüzden uyarır. Boşluk kesiti ikiye ayırmışsa o da PolyBool ile bulunur
+// (PolyBool yoksa yalnız katılara bakılır).
+function isSectionConnected(solids, hs) {
+    const seen = new Set(solids.length ? [0] : []);
+    const queue = [...seen];
+    while (queue.length) {
+        const i = queue.pop();
+        solids.forEach((s, j) => {
+            if (!seen.has(j) && shapesTouch(solids[i], s)) { seen.add(j); queue.push(j); }
+        });
+    }
+    if (seen.size < solids.length) return false;
+    if (!hs || hs.length === 0) return true;
+    const loops = getUnifiedPolygons(solids, hs);
+    if (!loops) return true;
+    // Dış çevre sayısı: çift sayıda çevrenin içinde duran her çevre ayrı bir malzeme parçasıdır
+    const inside = (p, loop) => {
+        let c = false;
+        for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+            const a = loop[i], b = loop[j];
+            if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+        }
+        return c;
+    };
+    const within = (a, b) => a.filter(p => inside(p, b)).length > a.length / 2;
+    return loops.filter((a, i) => loops.filter((b, j) => i !== j && within(a, b)).length % 2 === 0).length <= 1;
 }

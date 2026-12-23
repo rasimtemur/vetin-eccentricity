@@ -463,6 +463,18 @@ h3 {
     margin-bottom: 10px;
 }
 
+/* Sığmayan kutu (büyük sayı, dar panel) taşmasın, alt satıra insin */
+.input-row.split {
+    flex-wrap: wrap;
+}
+
+.input-group.readonly .text-label {
+    flex-shrink: 1;
+    min-width: 0;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+}
+
 .input-row.single-col {
     flex-direction: column;
     gap: 6px;
@@ -856,6 +868,12 @@ canvas#mainCanvas {
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
 }
 
+.canvas-control-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+}
+
 .canvas-control-btn:active {
     transform: translateY(0);
     box-shadow: var(--fluent-shadow-depth-4);
@@ -876,6 +894,8 @@ canvas#mainCanvas {
     z-index: 5;
     box-shadow: var(--fluent-shadow-depth-4);
     pointer-events: none;
+    box-sizing: border-box;
+    max-width: calc(100% - 24px);   /* uzun ileti satır kırsın */
     display: flex;
     align-items: center;
     gap: 6px;
@@ -2213,6 +2233,10 @@ body.color-mode-3 .drawing-tools-title {
 }
 
 /* Dış Kuvvetler panelindeki yatay çizgileri kaldır */
+#totalForceRow {
+    margin-top: 8px;
+}
+
 #externalForcesBox .shapes-list-section {
     border-top: none;
     margin-top: 0;
@@ -2794,7 +2818,19 @@ body.color-mode-3 .popup-panel {
     .drawing-tools-title { display: none !important; }   /* satır içi display'i de ezer */
 }
 
-/* Dar tuvalde durum satırı araç çubuğunun altında kalmasın; uzun ileti satır kırsın */
+/* Dar tuval: araç çubuğu üstte, yatay (düşeyken çizimin solunu örtüyordu); sığmayan düğme alt satıra iner */
 @media (max-width: 860px) {
-    .status-label { left: 74px; right: 12px; }
+    .drawing-tools-panel {
+        right: 10px;
+        flex-flow: row wrap;
+        justify-content: center;
+        padding: 6px;
+    }
+    /* Kuvvet kutusu düğmenin yanında değil çubuğun altında açılır: ikinci satırdaki düğmeleri örtmesin */
+    .tool-container { position: static; }
+    .popup-panel {
+        left: 50%;
+        top: calc(100% + 6px);
+        transform: translateX(-50%);
+    }
 }

@@ -140,29 +140,29 @@
                 <div class="input-row moment-grid">
                     <div class="input-group">
                         <span class="math-label">M</span>
-                        <input type="number" id="tbMoment" value="0">
+                        <input type="number" id="tbMoment" aria-label="M (kNm)" value="0">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">
                         <span class="math-label">φ<span class="sub">M</span></span>
-                        <input type="number" id="tbMomentAngle" value="0" min="0" max="360">
+                        <input type="number" id="tbMomentAngle" aria-label="φM (°)" value="0" min="0" max="360">
                         <span class="unit-input">°</span>
                     </div>
                 </div>
 
                 <div class="slider-row">
-                    <input type="range" id="trackBarMomentAngle" min="0" max="360" value="0">
+                    <input type="range" id="trackBarMomentAngle" aria-label="φM (°)" min="0" max="360" value="0">
                 </div>
                 <!-- Mx ve My Bileşenleri -->
                 <div class="input-row moment-grid" style="margin-top: 10px;">
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">x</span></span>
-                        <input type="number" id="tbMomentX" value="0.00">
+                        <input type="number" id="tbMomentX" aria-label="Mx (kNm)" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">y</span></span>
-                        <input type="number" id="tbMomentY" value="0.00">
+                        <input type="number" id="tbMomentY" aria-label="My (kNm)" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                 </div>
@@ -173,7 +173,7 @@
                 <div class="input-row single-col">
                     <div class="input-group">
                         <span class="math-label">P</span>
-                        <input type="number" id="tbForce" value="100">
+                        <input type="number" id="tbForce" aria-label="P (kN)" value="100">
                         <span class="unit-input">kN</span>
                     </div>
                 </div>
@@ -185,14 +185,14 @@
             <h3 data-i18n="visualization">GÖRSEL AYARLAR</h3>
             <div class="input-row single-col">
                 <div class="input-group">
-                    <span class="text-label" data-i18n="gridSpacing">Izgara Aralığı</span>
+                    <label for="tbGridSize" class="text-label" data-i18n="gridSpacing">Izgara Aralığı</label>
                     <input type="number" id="tbGridSize" value="10" min="1" step="1">
                     <span class="unit-input">mm</span>
                 </div>
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="snapLoadsToGrid">Kuvveti ızgaraya yapıştır</span>
+                <label for="cbSnapLoads" class="toggle-label" data-i18n="snapLoadsToGrid">Kuvveti ızgaraya yapıştır</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbSnapLoads" checked>
                     <span class="slider"></span>
@@ -200,7 +200,7 @@
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showDimensions">Boyutlandırma</span>
+                <label for="cbDimensions" class="toggle-label" data-i18n="showDimensions">Boyutlandırma</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbDimensions" checked>
                     <span class="slider"></span>
@@ -208,7 +208,7 @@
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showGeometricCenter">Geometrik Merkez</span>
+                <label for="cbGeometricCenter" class="toggle-label" data-i18n="showGeometricCenter">Geometrik Merkez</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbGeometricCenter" checked>
                     <span class="slider"></span>
@@ -216,7 +216,7 @@
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showAxes">Eksenler</span>
+                <label for="cbAxes" class="toggle-label" data-i18n="showAxes">Eksenler</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbAxes" checked>
                     <span class="slider"></span>
@@ -224,7 +224,7 @@
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showPrincipalAxes">Asal Eksenler</span>
+                <label for="cbPrincipalAxes" class="toggle-label" data-i18n="showPrincipalAxes">Asal Eksenler</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbPrincipalAxes">
                     <span class="slider"></span>
@@ -232,7 +232,7 @@
             </div>
 
             <div class="toggle-row" id="neutralAxisRow">
-                <span class="toggle-label" data-i18n="showNeutralAxis">Tarafsız Eksen</span>
+                <label for="cbNeutralAxis" class="toggle-label" data-i18n="showNeutralAxis">Tarafsız Eksen</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbNeutralAxis" checked>
                     <span class="slider"></span>
@@ -240,7 +240,7 @@
             </div>
 
             <div class="toggle-row" id="stressRow">
-                <span class="toggle-label" data-i18n="showStress">Gerilme Dağılımı</span>
+                <label for="cbStress" class="toggle-label" data-i18n="showStress">Gerilme Dağılımı</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbStress" checked>
                     <span class="slider"></span>
@@ -285,7 +285,7 @@
             </div>
 
             <div class="toggle-row" id="forceVectorRow">
-                <span class="toggle-label" data-i18n="showForceVector">Kuvvet/Moment</span>
+                <label for="cbForceVector" class="toggle-label" data-i18n="showForceVector">Kuvvet/Moment</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbForceVector" checked>
                     <span class="slider"></span>
@@ -293,7 +293,7 @@
             </div>
 
             <div class="toggle-row" id="rowMomentComponents" style="display: none;">
-                <span class="toggle-label" data-i18n="showMomentComponents">Moment Bileşenleri</span>
+                <label for="cbMomentComponents" class="toggle-label" data-i18n="showMomentComponents">Moment Bileşenleri</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbMomentComponents">
                     <span class="slider"></span>
@@ -301,7 +301,7 @@
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showElementCenters">Eleman Merkezleri</span>
+                <label for="cbElementCenters" class="toggle-label" data-i18n="showElementCenters">Eleman Merkezleri</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbElementCenters" checked>
                     <span class="slider"></span>
@@ -310,7 +310,7 @@
 
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showPartBorders">Eleman Sınırları</span>
+                <label for="cbPartBorders" class="toggle-label" data-i18n="showPartBorders">Eleman Sınırları</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cbPartBorders">
                     <span class="slider"></span>
@@ -318,7 +318,7 @@
             </div>
 
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="show3DView">3B Görünüm</span>
+                <label for="cb3DView" class="toggle-label" data-i18n="show3DView">3B Görünüm</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cb3DView">
                     <span class="slider"></span>
@@ -335,18 +335,18 @@
                     <div class="angle-input-row">
                         <span class="math-label">φ</span>
                         <div class="compact-input-group">
-                            <input type="number" id="tbRotationAngle" value="0" min="-360" max="360" step="1">
+                            <input type="number" id="tbRotationAngle" aria-label="φ (°)" value="0" min="-360" max="360" step="1">
                             <span class="unit-input">°</span>
                         </div>
                     </div>
                     <div class="slider-row-compact">
-                        <input type="range" id="trackBarRotationAngle" min="0" max="180" value="0">
+                        <input type="range" id="trackBarRotationAngle" aria-label="φ (°)" min="0" max="180" value="0">
                     </div>
                 </div>
 
                 <!-- Sağ Kutu: Mohr Çemberi Toggle -->
                 <div class="transformation-box centered-box">
-                    <span class="compact-label" data-i18n="mohrCircle">Dönüşüm Ekseni</span>
+                    <label for="cbMohrCircle" class="compact-label" data-i18n="mohrCircle">Dönüşüm Ekseni</label>
                     <label class="toggle-switch">
                         <input type="checkbox" id="cbMohrCircle">
                         <span class="slider"></span>
@@ -374,27 +374,27 @@
             </div>
             <div class="input-row single-col">
                 <div class="input-group">
-                    <span class="text-label" data-i18n="barLength">Çubuk Boyu</span>
+                    <label for="tbBarLength" class="text-label" data-i18n="barLength">Çubuk Boyu</label>
                     <input type="number" id="tbBarLength" value="500" min="100" max="5000">
                     <span class="unit-input">mm</span>
                 </div>
             </div>
             <div class="input-row single-col">
                 <div class="input-group">
-                    <span class="text-label">Opaklık</span>
+                    <label for="tbOpacity" class="text-label" data-i18n="opacity">Opaklık</label>
                     <input type="range" id="tbOpacity" min="10" max="100" value="90">
                     <span id="lblOpacityVal" class="unit-input">90%</span>
                 </div>
             </div>
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showWireframe">Tel Kafes</span>
+                <label for="cb3DWireframe" class="toggle-label" data-i18n="showWireframe">Tel Kafes</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cb3DWireframe">
                     <span class="slider"></span>
                 </label>
             </div>
             <div class="toggle-row">
-                <span class="toggle-label" data-i18n="showEdges">Kenarlar</span>
+                <label for="cb3DEdges" class="toggle-label" data-i18n="showEdges">Kenarlar</label>
                 <label class="toggle-switch">
                     <input type="checkbox" id="cb3DEdges" checked>
                     <span class="slider"></span>
@@ -409,7 +409,7 @@
         <div class="left-panel-footer">
             <div class="language-switcher" style="position: relative;">
                 <div style="position: relative; display: inline-block;">
-                    <button id="settings-menu-toggle-left" title="Ayarlar">
+                    <button id="settings-menu-toggle-left" data-i18n-title="settingsLabel" title="Ayarlar">
                         <svg viewBox="0 0 24 24" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                             <line x1="4" y1="7" x2="20" y2="7"></line>
                             <line x1="4" y1="12" x2="20" y2="12"></line>
@@ -523,7 +523,7 @@
                     <div id="pointForcePopup" class="popup-panel" style="display: none;">
                         <div class="input-group">
                             <span class="math-label">P</span>
-                            <input type="number" id="tbPointForceValue" value="10" step="1">
+                            <input type="number" id="tbPointForceValue" aria-label="P (kN)" value="10" step="1">
                             <span class="unit-input">kN</span>
                         </div>
                     </div>
@@ -569,6 +569,16 @@
             <!-- Canvas Kontrolleri -->
             <div class="canvas-all-controls">
                 <div class="canvas-controls-row">
+                    <button class="canvas-control-btn" id="btnUndo" data-i18n-title="undo" title="Geri al (Ctrl+Z)" disabled>
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+                        </svg>
+                    </button>
+                    <button class="canvas-control-btn" id="btnRedo" data-i18n-title="redo" title="Yinele (Ctrl+Y)" disabled>
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                            <path fill="currentColor" d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/>
+                        </svg>
+                    </button>
                     <button class="canvas-control-btn" id="btnZoomIn" data-i18n-title="zoomIn" title="Yakınlaştır">+</button>
                     <button class="canvas-control-btn" id="btnZoomOut" data-i18n-title="zoomOut" title="Uzaklaştır">−</button>
                     <button class="canvas-control-btn" id="btnResetView" data-i18n-title="resetView" title="Ekrana Sığdır">
@@ -588,7 +598,7 @@
             <!-- Status Label -->
             <div id="statusLabel" class="status-label" role="status"></div>
             <div id="dimensionLabel" class="dimension-label" style="display: none;"></div>
-            <canvas id="mainCanvas"></canvas>
+            <canvas id="mainCanvas" role="img" aria-label="Kesit çizimi"></canvas>
         </div>
 
     </div>
@@ -601,7 +611,7 @@
             <span class="panel-title" data-i18n="view3D">3B GÖRÜNÜM</span>
             <div class="controls-3d">
                 <div class="view-presets">
-                    <button class="preset-btn" id="btn3DTop" title="Üst Görünüm">
+                    <button class="preset-btn" id="btn3DTop" data-i18n-title="tipViewTop" title="Üst Görünüm">
                         <svg viewBox="0 0 24 24" width="16" height="16">
                             <rect x="4" y="8" width="16" height="10" fill="none" stroke="currentColor" stroke-width="2" />
                             <line x1="4" y1="8" x2="8" y2="4" stroke="currentColor" stroke-width="2" />
@@ -609,19 +619,19 @@
                             <line x1="8" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="2" />
                         </svg>
                     </button>
-                    <button class="preset-btn" id="btn3DFront" title="Ön Görünüm">
+                    <button class="preset-btn" id="btn3DFront" data-i18n-title="tipViewFront" title="Ön Görünüm">
                         <svg viewBox="0 0 24 24" width="16" height="16">
                             <rect x="4" y="6" width="16" height="12" fill="none" stroke="currentColor" stroke-width="2" />
                         </svg>
                     </button>
-                    <button class="preset-btn" id="btn3DSide" title="Yan Görünüm">
+                    <button class="preset-btn" id="btn3DSide" data-i18n-title="tipViewRight" title="Yan Görünüm">
                         <svg viewBox="0 0 24 24" width="16" height="16">
                             <rect x="6" y="6" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" />
                             <line x1="6" y1="6" x2="10" y2="3" stroke="currentColor" stroke-width="1.5" />
                             <line x1="18" y1="6" x2="22" y2="3" stroke="currentColor" stroke-width="1.5" />
                         </svg>
                     </button>
-                    <button class="preset-btn active" id="btn3DISO" title="İzometrik Görünüm">
+                    <button class="preset-btn active" id="btn3DISO" data-i18n-title="tipViewIso" title="İzometrik Görünüm">
                         <svg viewBox="0 0 24 24" width="16" height="16">
                             <path d="M12 2L2 7v10l10 5 10-5V7L12 2z" fill="none" stroke="currentColor" stroke-width="2" />
                             <path d="M12 22V12M2 7l10 5 10-5" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -630,16 +640,16 @@
                 </div>
                 <div class="zoom-controls-3d">
                     <div class="zoom-row">
-                        <button class="zoom-btn-3d" id="btn3DZoomIn" title="Yakınlaştır">+</button>
-                        <button class="zoom-btn-3d" id="btn3DZoomOut" title="Uzaklaştır">−</button>
+                        <button class="zoom-btn-3d" id="btn3DZoomIn" data-i18n-title="zoomIn" title="Yakınlaştır">+</button>
+                        <button class="zoom-btn-3d" id="btn3DZoomOut" data-i18n-title="zoomOut" title="Uzaklaştır">−</button>
                     </div>
                     <div class="zoom-row">
-                        <button class="zoom-btn-3d" id="btn3DFitAll" title="Tümünü Sığdır">
+                        <button class="zoom-btn-3d" id="btn3DFitAll" data-i18n-title="tipFitAll" title="Tümünü Sığdır">
                             <svg viewBox="0 0 24 24" width="14" height="14">
                                 <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z" fill="currentColor"/>
                             </svg>
                         </button>
-                        <button class="zoom-btn-3d" id="btn3DFullScreen" title="Tam Ekran">
+                        <button class="zoom-btn-3d" id="btn3DFullScreen" data-i18n-title="fullscreen" title="Tam Ekran">
                             <svg viewBox="0 0 24 24" width="14" height="14">
                                 <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/>
                             </svg>
@@ -658,7 +668,7 @@
             <div id="info3D" class="info-3d">
                 <span data-i18n="drag3DInfo">Döndürmek için sol tuşla sürükleyin, yakınlaştırmak için sağ tuşla kaydırın</span>
             </div>
-            <canvas id="canvas3D"></canvas>
+            <canvas id="canvas3D" role="img" data-i18n-aria="view3D" aria-label="3B görünüm"></canvas>
         </div>
     </div>
 
@@ -774,29 +784,29 @@
                         <div class="input-row single-col">
                             <div class="input-group">
                                 <span class="math-label">M</span>
-                                <input type="number" id="tbMomentRight" step="0.1" value="0.00">
+                                <input type="number" id="tbMomentRight" aria-label="M (kNm)" step="0.1" value="0.00">
                                 <span class="unit-input">kNm</span>
                             </div>
                         </div>
                         <div class="input-row moment-grid" style="margin-top: 8px; grid-template-columns: 1fr 85px;">
                             <div class="slider-row-compact" style="margin-right: 8px;">
-                                <input type="range" id="trackBarMomentAngleRight" min="0" max="360" value="0">
+                                <input type="range" id="trackBarMomentAngleRight" aria-label="φM (°)" min="0" max="360" value="0">
                             </div>
                             <div class="input-group">
                                 <span class="math-label">φ<span class="sub">M</span></span>
-                                <input type="number" id="tbMomentAngleRight" value="0" min="0" max="360">
+                                <input type="number" id="tbMomentAngleRight" aria-label="φM (°)" value="0" min="0" max="360">
                                 <span class="unit-input">°</span>
                             </div>
                         </div>
                         <div class="input-row moment-grid" style="margin-top: 8px;">
                             <div class="input-group">
                                 <span class="math-label">M<span class="sub">x</span></span>
-                                <input type="number" id="tbMomentXRight" step="0.1" value="0.00">
+                                <input type="number" id="tbMomentXRight" aria-label="Mx (kNm)" step="0.1" value="0.00">
                                 <span class="unit-input">kNm</span>
                             </div>
                             <div class="input-group">
                                 <span class="math-label">M<span class="sub">y</span></span>
-                                <input type="number" id="tbMomentYRight" step="0.1" value="0.00">
+                                <input type="number" id="tbMomentYRight" aria-label="My (kNm)" step="0.1" value="0.00">
                                 <span class="unit-input">kNm</span>
                             </div>
                         </div>
@@ -805,6 +815,13 @@
                 <div id="forcesListSection" class="shapes-list-section">
                     <span class="sub-panel-title" data-i18n="forcesListTitle">Tekil Kuvvetler</span>
                     <div id="forcesList" class="shapes-list-container"></div>
+                </div>
+                <div class="input-row single-col" id="totalForceRow">
+                    <div class="input-group readonly">
+                        <span class="math-label">N = ΣP</span>
+                        <span class="value-readonly" id="valN">0.00</span>
+                        <span class="unit-input">kN</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -815,29 +832,29 @@
                 <div class="input-row single-col">
                     <div class="input-group">
                         <span class="math-label">M</span>
-                        <input type="number" id="tbMomentEgilme" step="0.1" value="0.00">
+                        <input type="number" id="tbMomentEgilme" aria-label="M (kNm)" step="0.1" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                 </div>
                 <div class="input-row moment-grid" style="margin-top: 8px; grid-template-columns: 1fr 85px;">
                     <div class="slider-row-compact" style="margin-right: 8px;">
-                        <input type="range" id="trackBarMomentAngleEgilme" min="0" max="360" value="0">
+                        <input type="range" id="trackBarMomentAngleEgilme" aria-label="φM (°)" min="0" max="360" value="0">
                     </div>
                     <div class="input-group">
                         <span class="math-label">φ<span class="sub">M</span></span>
-                        <input type="number" id="tbMomentAngleEgilme" value="0" min="0" max="360">
+                        <input type="number" id="tbMomentAngleEgilme" aria-label="φM (°)" value="0" min="0" max="360">
                         <span class="unit-input">°</span>
                     </div>
                 </div>
                 <div class="input-row moment-grid" style="margin-top: 8px;">
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">x</span></span>
-                        <input type="number" id="tbMomentXEgilme" step="0.1" value="0.00">
+                        <input type="number" id="tbMomentXEgilme" aria-label="Mx (kNm)" step="0.1" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">y</span></span>
-                        <input type="number" id="tbMomentYEgilme" step="0.1" value="0.00">
+                        <input type="number" id="tbMomentYEgilme" aria-label="My (kNm)" step="0.1" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                 </div>
@@ -870,6 +887,7 @@
                     <div class="input-group readonly">
                         <span class="math-label">M<span class="sub">y</span></span>
                         <span class="value-readonly" id="valResMy">0.00</span>
+                        <span class="unit-input">kNm</span>
                     </div>
                 </div>
             </div>
@@ -931,24 +949,24 @@
                 <div class="input-row moment-grid">
                     <div class="input-group">
                         <span class="math-label">M</span>
-                        <input type="number" id="modalMoment" value="1.0" step="0.1">
+                        <input type="number" id="modalMoment" aria-label="M (kNm)" value="1.0" step="0.1">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">
                         <span class="math-label">φ<span class="sub">M</span></span>
-                        <input type="number" id="modalMomentAngle" value="0" min="0" max="360">
+                        <input type="number" id="modalMomentAngle" aria-label="φM (°)" value="0" min="0" max="360">
                         <span class="unit-input">°</span>
                     </div>
                 </div>
                 <div class="input-row moment-grid" style="margin-top: 12px;">
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">x</span></span>
-                        <input type="number" id="modalMomentX" value="1.0" step="0.1">
+                        <input type="number" id="modalMomentX" aria-label="Mx (kNm)" value="1.0" step="0.1">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">y</span></span>
-                        <input type="number" id="modalMomentY" value="0.0" step="0.1">
+                        <input type="number" id="modalMomentY" aria-label="My (kNm)" value="0.0" step="0.1">
                         <span class="unit-input">kNm</span>
                     </div>
                 </div>
@@ -1037,7 +1055,7 @@
                             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                                 let notification = document.createElement('div');
                                 notification.className = 'update-notification';
-                                notification.innerHTML = '<span>Yeni güncelleme mevcut.</span> <button onclick="window.location.reload()">Yenile</button>';
+                                notification.innerHTML = '<span>' + t('updateAvailable') + '</span> <button onclick="window.location.reload()">' + t('updateReload') + '</button>';
                                 document.body.appendChild(notification);
                             }
                         });

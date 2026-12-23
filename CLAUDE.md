@@ -72,6 +72,16 @@ Yükleme sırası: `translations.js → three.min.js (CDN) → polybool (CDN) �
 - Çakışan dolu parçalar hata sayılır (`checkIntersectionExists` → `calc.overlap`, sonuçlar sıfırlanır, panelde
   "—", durum satırında `statusOverlap`; `updateStatus` bu iletiyi araç yönergesinin önüne koyar);
   bitişik kenarlar çakışma değildir.
+- Birbirine DEĞMEYEN parçalar (ya da boşluğun ikiye böldüğü kesit) hata değil uyarıdır: `isSectionConnected`
+  → `calc.separate`, durum satırında `statusSeparate`; sonuçlar gösterilir (tek rijit kesit varsayımı). Noktasal
+  değme "değiyor" sayılır; boşluklu kesitte PolyBool çevrelerinin sayısına bakılır (PolyBool yoksa bakılmaz).
+- `MIN_MOMENT` (1 N·mm) altındaki moment yok sayılır: φM, φn, x_t, y_t "—" yazar, tarafsız eksen çizilmez.
+  Açılar `formatAngle`, sonuçlar `formatFixed` ile yazılır ("360.0" ve "-0.00" çıkmaz).
+- Geri al / yinele: model anlık görüntüleri (`modelHistory`) `hesapla()` içindeki `recordHistory()`'den kaydedilir;
+  modeli değiştiren her yol oradan geçer. Sürükleme sürerken kaydedilmez (bırakınca tek adım), 1 sn içinde art arda
+  gelen moment değişiklikleri tek adımdır. Kısayollar ve Delete, metin/sayı kutusunda yazarken çalışmaz (`isTextEntry`).
+  Modele yeni bir alan eklenirse `captureModel` / `restoreHistory`'ye de eklenmelidir.
+- N = ΣP `externalForcesBox`'ta; I1, I2, φ yalnız "Asal Eksenler" açıkken görünür (`updatePrincipalResults`).
 - Boşluk aracı: `btnCutMode` aynı dört çizim aracını `CUT_TOOLS` karşılığına (cut*) çevirir; kip ayrı değişkende
   değil `currentTool`'dadır. `addHole` boşluğu hep `holes`'a koyar (dikdörtgen kesme de artık katıyı
   parçalamaz); hiçbir katıya değmeyen boşluk eklenmez. Boşluk taşınır ve silinir, boyutu değiştirilemez.
@@ -131,6 +141,10 @@ Yükleme sırası: `translations.js → three.min.js (CDN) → polybool (CDN) �
   yoksa anahtarın kendisini döndürür. Bu yüzden yeni anahtar 33 dile birden yazılır
   (açılış ekranı anahtarları testle denetlenir).
 - JS ile kurulan içerik `languageChanged` dinleyip kendini yeniden kurmalıdır.
+- Metni simge olan düğmeler `data-i18n-title` alır: `applyTranslations` hem `title` hem `aria-label` yazar. Metni
+  hiç olmayan öğe (3B tuval) `data-i18n-aria` alır. 2B tuvalin `aria-label`'ı sonuç özetidir (`updateCanvasSummary`).
+  Yeni girişe `<label for>` ya da (sembol etiketliyse) `aria-label` verilir; adsız giriş testte yakalanır.
+- "T.E." kısaltması yalnız tr/en'de vardır (`neutralAxisAbbr`); öteki dillerde "σ = 0" yazar (kısaltma uydurulmadı).
 - Sözlük değerleri çift tırnaklı JS dizesidir; HTML içeren değerlerde öznitelikler tek
   tırnakla yazılır.
 
@@ -177,6 +191,8 @@ node tests/run.js kesit      # kesit özellikleri (kapalı form ↔ örnekleme)
   σ, köşe, α), rapordaki 03 örneği, panel momentinin gerilme alanını yeniden üretmesi.
 - `tests/pwa.test.js`: sw.js yalnız kendi önbelleklerini siler (vm'de sahte `caches`), dil kalıcılığı (ortak anahtar, cn↔zh, eski anahtar), tema (sistem tercihi kaydedilmez),
   0 boyutlu tuval, dar ekran CSS kuralı, GitHub bağlantıları.
+- `tests/panel.test.js`: φM / "—" / N yazımı, değmeyen parçalar, geri al / yinele (gerçek işleyicilerle), adsız giriş
+  kalmaması, sayfadaki ve betiklerdeki BÜTÜN çeviri anahtarlarının 33 dilde olması.
 - `tests/startup.test.js`: her hazır model hatasız yüklenir ve beklenen A, Ix, Iy, Ixy,
   σmax, σmin ve uç gerilmenin KONUMUNU verir. Beklenenler uygulamanın formüllerini
   kullanmaz: elle hesap tablosu + denge denklemlerinden bağımsız çözüm (`solveRects`).
@@ -189,8 +205,8 @@ node tests/run.js kesit      # kesit özellikleri (kapalı form ↔ örnekleme)
 ## Bilinen sorunlar (bu işin kapsamı dışında kaldı)
 
 - Ozalit temada logo alanı beyaz kalır (burulmadaki `.logo-container` kuralı yok).
-- Dosya okuma hatası iletisi (`alert("Dosya okuma hatası!")`) çevrilmemiştir.
-- Dar ekran düzeni (≤ 860 px) tuvali üstte, panelleri altta alt alta dizer; dokunmatik cihazda tuval
+- Dar ekran düzeni (≤ 860 px) tuvali üstte, panelleri altta alt alta dizer; araç çubuğu tuvalin üstünde yataydır ve
+  `fitToScreen` çizimi onun altına sığdırır; dokunmatik cihazda tuval
   `touch-action: none` olduğundan sayfa kaydırması tuvalin dışından yapılır. Gerçek telefonda denenmedi
   (yalnız 390 px emülasyon ve Chrome'un dokunma emülasyonu).
 

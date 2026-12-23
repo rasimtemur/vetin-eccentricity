@@ -2,6 +2,7 @@
 
 const translations = {
     tr: {
+        statusSeparate: "Parçalar birbirine değmiyor; sonuçlar tek bir rijit kesit varsayılarak hesaplandı.", deleteItem: "Sil", undo: "Geri al (Ctrl+Z)", redo: "Yinele (Ctrl+Y)", neutralAxisAbbr: "T.E.", opacity: "Opaklık", settingsLabel: "Ayarlar", fullscreen: "Tam Ekran", tipViewTop: "Üst Görünüm", tipViewFront: "Ön Görünüm", tipViewRight: "Sağ Görünüm", tipViewIso: "İzometrik Görünüm", tipFitAll: "Tümünü Sığdır", fileReadError: "Dosya okuma hatası!", svgExportError: "SVG kaydetme sırasında bir hata oluştu:", updateAvailable: "Yeni güncelleme mevcut.", updateReload: "Yenile",
         statusOverlap: "Parçalar üst üste biniyor (kırmızı bölge). Ayırın; boşluk açmak için “%s” aracını kullanın.",
         snapLoadsToGrid: "Kuvveti ızgaraya yapıştır", loadCoordsHint: "Kuvvetin uygulama noktası: G ağırlık merkezinden geçen x, y eksenlerine göre koordinatlar (tuvaldeki eksen yönleri)",
         showStressMap: "Gerilme Haritası", stressScale: "Renk Ölçeği", stressScaleAuto: "Otomatik", stressScaleFixed: "Sabit", stressRefLimit: "Üst sınır", stressGamma: "Renk dağılımı",
@@ -131,6 +132,7 @@ const translations = {
     },
 
     en: {
+        statusSeparate: "Parts do not touch; results assume a single rigid section.", deleteItem: "Delete", undo: "Undo (Ctrl+Z)", redo: "Redo (Ctrl+Y)", neutralAxisAbbr: "N.A.", opacity: "Opacity", settingsLabel: "Settings", fullscreen: "Full Screen", tipViewTop: "Top View", tipViewFront: "Front View", tipViewRight: "Right View", tipViewIso: "Isometric View", tipFitAll: "Fit All", fileReadError: "File read error!", svgExportError: "An error occurred while saving the SVG:", updateAvailable: "A new update is available.", updateReload: "Reload",
         statusOverlap: "Parts overlap (red area). Separate them; for a hole, use “%s”.",
         snapLoadsToGrid: "Snap loads to grid", loadCoordsHint: "Point of application relative to the centroidal x, y axes through G (axis directions as on the canvas)",
         showStressMap: "Stress Map", stressScale: "Color Scale", stressScaleAuto: "Automatic", stressScaleFixed: "Fixed", stressRefLimit: "Upper limit", stressGamma: "Color spread",
@@ -259,6 +261,7 @@ const translations = {
         moreLangsBtn: "More Languages"
     },
     de: {
+        statusSeparate: "Die Teile berühren sich nicht; berechnet wird wie für einen einzigen starren Querschnitt.", deleteItem: "Löschen", undo: "Rückgängig (Ctrl+Z)", redo: "Wiederholen (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Deckkraft", settingsLabel: "Einstellungen", fullscreen: "Vollbild", tipViewTop: "Draufsicht", tipViewFront: "Vorderansicht", tipViewRight: "Rechte Ansicht", tipViewIso: "Isometrische Ansicht", tipFitAll: "Alles einpassen", fileReadError: "Fehler beim Lesen der Datei!", svgExportError: "Beim Speichern der SVG ist ein Fehler aufgetreten:", updateAvailable: "Ein neues Update ist verfügbar.", updateReload: "Neu laden",
         statusOverlap: "Teile überlappen sich (roter Bereich). Trennen Sie sie; für eine Öffnung „%s“ verwenden.",
         snapLoadsToGrid: "Lasten am Raster einrasten", loadCoordsHint: "Angriffspunkt bezogen auf die Schwerachsen x, y durch G (Achsrichtungen wie auf der Zeichenfläche)",
         showStressMap: "Spannungskarte", stressScale: "Farbskala", stressScaleAuto: "Automatisch", stressScaleFixed: "Fest", stressRefLimit: "Obergrenze", stressGamma: "Farbverteilung",
@@ -387,6 +390,7 @@ const translations = {
         moreLangsBtn: "Mehr Sprachen"
     },
     zh: {
+        statusSeparate: "部件互不接触；结果按一个刚性整体截面计算。", deleteItem: "删除", undo: "撤销 (Ctrl+Z)", redo: "重做 (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "不透明度", settingsLabel: "设置", fullscreen: "全屏", tipViewTop: "俯视图", tipViewFront: "前视图", tipViewRight: "右视图", tipViewIso: "等轴测视图", tipFitAll: "全部适应", fileReadError: "文件读取错误！", svgExportError: "保存 SVG 时发生错误：", updateAvailable: "有新版本可用。", updateReload: "刷新",
         statusOverlap: "部件重叠（红色区域）。请将其分开；如需开孔，请使用“%s”。",
         snapLoadsToGrid: "荷载吸附到网格", loadCoordsHint: "作用点相对于通过形心 G 的 x、y 轴的坐标（轴方向与画布一致）",
         showStressMap: "应力云图", stressScale: "色彩标度", stressScaleAuto: "自动", stressScaleFixed: "固定", stressRefLimit: "上限", stressGamma: "色彩分布",
@@ -516,6 +520,7 @@ const translations = {
     },
 
     es: {
+        statusSeparate: "Las piezas no se tocan; los resultados suponen una única sección rígida.", deleteItem: "Eliminar", undo: "Deshacer (Ctrl+Z)", redo: "Rehacer (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opacidad", settingsLabel: "Configuración", fullscreen: "Pantalla Completa", tipViewTop: "Vista Superior", tipViewFront: "Vista Frontal", tipViewRight: "Vista Derecha", tipViewIso: "Vista Isométrica", tipFitAll: "Ajustar Todo", fileReadError: "¡Error al leer el archivo!", svgExportError: "Se produjo un error al guardar el SVG:", updateAvailable: "Hay una nueva actualización disponible.", updateReload: "Recargar",
         statusOverlap: "Las piezas se superponen (zona roja). Sepárelas; para un hueco use «%s».",
         snapLoadsToGrid: "Ajustar cargas a la cuadrícula", loadCoordsHint: "Punto de aplicación respecto a los ejes centroidales x, y que pasan por G (direcciones como en el lienzo)",
         showStressMap: "Mapa de Tensiones", stressScale: "Escala de Color", stressScaleAuto: "Automático", stressScaleFixed: "Fijo", stressRefLimit: "Límite superior", stressGamma: "Distribución de color",
@@ -571,6 +576,7 @@ const translations = {
     },
 
     it: {
+        statusSeparate: "Le parti non si toccano; i risultati assumono un’unica sezione rigida.", deleteItem: "Elimina", undo: "Annulla (Ctrl+Z)", redo: "Ripeti (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opacità", settingsLabel: "Impostazioni", fullscreen: "Schermo Intero", tipViewTop: "Vista dall'Alto", tipViewFront: "Vista Frontale", tipViewRight: "Vista Destra", tipViewIso: "Vista Isometrica", tipFitAll: "Adatta Tutto", fileReadError: "Errore di lettura del file!", svgExportError: "Si è verificato un errore durante il salvataggio dell'SVG:", updateAvailable: "È disponibile un nuovo aggiornamento.", updateReload: "Ricarica",
         statusOverlap: "Le parti si sovrappongono (zona rossa). Separarle; per un foro usare «%s».",
         snapLoadsToGrid: "Aggancia i carichi alla griglia", loadCoordsHint: "Punto di applicazione rispetto agli assi baricentrici x, y passanti per G (direzioni come sulla tela)",
         showStressMap: "Mappa delle Tensioni", stressScale: "Scala Colori", stressScaleAuto: "Automatico", stressScaleFixed: "Fisso", stressRefLimit: "Limite superiore", stressGamma: "Distribuzione colore",
@@ -626,6 +632,7 @@ const translations = {
     },
 
     pt: {
+        statusSeparate: "As peças não se tocam; os resultados supõem uma única seção rígida.", deleteItem: "Excluir", undo: "Desfazer (Ctrl+Z)", redo: "Refazer (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opacidade", settingsLabel: "Configurações", fullscreen: "Tela Cheia", tipViewTop: "Vista Superior", tipViewFront: "Vista Frontal", tipViewRight: "Vista Direita", tipViewIso: "Vista Isométrica", tipFitAll: "Ajustar Tudo", fileReadError: "Erro de leitura do arquivo!", svgExportError: "Ocorreu um erro ao salvar o SVG:", updateAvailable: "Uma nova atualização está disponível.", updateReload: "Recarregar",
         statusOverlap: "As peças se sobrepõem (área vermelha). Separe-as; para um furo, use “%s”.",
         snapLoadsToGrid: "Ajustar cargas à grade", loadCoordsHint: "Ponto de aplicação em relação aos eixos centroidais x, y que passam por G (direções como na tela)",
         showStressMap: "Mapa de Tensões", stressScale: "Escala de Cor", stressScaleAuto: "Automático", stressScaleFixed: "Fixo", stressRefLimit: "Limite superior", stressGamma: "Distribuição de cor",
@@ -681,6 +688,7 @@ const translations = {
     },
 
     fr: {
+        statusSeparate: "Les éléments ne se touchent pas ; le calcul suppose une seule section rigide.", deleteItem: "Supprimer", undo: "Annuler (Ctrl+Z)", redo: "Rétablir (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opacité", settingsLabel: "Paramètres", fullscreen: "Plein Écran", tipViewTop: "Vue de Dessus", tipViewFront: "Vue de Face", tipViewRight: "Vue de Droite", tipViewIso: "Vue Isométrique", tipFitAll: "Tout Ajuster", fileReadError: "Erreur de lecture du fichier !", svgExportError: "Une erreur s'est produite lors de l'enregistrement du SVG :", updateAvailable: "Une nouvelle mise à jour est disponible.", updateReload: "Recharger",
         statusOverlap: "Les éléments se chevauchent (zone rouge). Séparez-les ; pour un trou, utilisez « %s ».",
         snapLoadsToGrid: "Aimanter les charges à la grille", loadCoordsHint: "Point d'application par rapport aux axes centraux x, y passant par G (directions comme sur le canevas)",
         showStressMap: "Carte des Contraintes", stressScale: "Échelle de Couleur", stressScaleAuto: "Automatique", stressScaleFixed: "Fixe", stressRefLimit: "Limite supérieure", stressGamma: "Répartition des couleurs",
@@ -736,6 +744,7 @@ const translations = {
     },
 
     ru: {
+        statusSeparate: "Части не соприкасаются; расчёт выполнен как для единого жёсткого сечения.", deleteItem: "Удалить", undo: "Отменить (Ctrl+Z)", redo: "Повторить (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Непрозрачность", settingsLabel: "Настройки", fullscreen: "Полный экран", tipViewTop: "Вид сверху", tipViewFront: "Вид спереди", tipViewRight: "Вид справа", tipViewIso: "Изометрический вид", tipFitAll: "Вписать всё", fileReadError: "Ошибка чтения файла!", svgExportError: "При сохранении SVG произошла ошибка:", updateAvailable: "Доступно новое обновление.", updateReload: "Обновить",
         statusOverlap: "Части перекрываются (красная область). Раздвиньте их; для отверстия используйте «%s».",
         snapLoadsToGrid: "Привязка нагрузок к сетке", loadCoordsHint: "Точка приложения относительно центральных осей x, y через G (направления осей как на холсте)",
         showStressMap: "Карта напряжений", stressScale: "Цветовая шкала", stressScaleAuto: "Автоматически", stressScaleFixed: "Фиксированная", stressRefLimit: "Верхний предел", stressGamma: "Распределение цвета",
@@ -791,6 +800,7 @@ const translations = {
     },
 
     ar: {
+        statusSeparate: "الأجزاء غير متلامسة؛ حُسبت النتائج على أنها مقطع صلب واحد.", deleteItem: "حذف", undo: "تراجع (Ctrl+Z)", redo: "إعادة (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "العتامة", settingsLabel: "الإعدادات", fullscreen: "ملء الشاشة", tipViewTop: "منظر علوي", tipViewFront: "منظر أمامي", tipViewRight: "منظر أيمن", tipViewIso: "منظر متساوي القياس", tipFitAll: "ملاءمة الكل", fileReadError: "خطأ في قراءة الملف!", svgExportError: "حدث خطأ أثناء حفظ ملف SVG:", updateAvailable: "يتوفر تحديث جديد.", updateReload: "إعادة التحميل",
         statusOverlap: "الأجزاء متداخلة (المنطقة الحمراء). افصل بينها؛ ولعمل فتحة استخدم «%s».",
         snapLoadsToGrid: "محاذاة الأحمال مع الشبكة", loadCoordsHint: "نقطة التأثير بالنسبة إلى المحورين المركزيين x و y المارين بـ G (اتجاهات المحاور كما في اللوحة)",
         showStressMap: "خريطة الإجهاد", stressScale: "مقياس الألوان", stressScaleAuto: "تلقائي", stressScaleFixed: "ثابت", stressRefLimit: "الحد الأعلى", stressGamma: "توزيع الألوان",
@@ -846,6 +856,7 @@ const translations = {
     },
 
     ja: {
+        statusSeparate: "部品が接していません。結果は一体の剛な断面と仮定して計算しています。", deleteItem: "削除", undo: "元に戻す (Ctrl+Z)", redo: "やり直す (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "不透明度", settingsLabel: "設定", fullscreen: "全画面", tipViewTop: "上面図", tipViewFront: "正面図", tipViewRight: "右側面図", tipViewIso: "等角図", tipFitAll: "全体表示", fileReadError: "ファイルの読み込みエラー", svgExportError: "SVG の保存中にエラーが発生しました:", updateAvailable: "新しい更新があります。", updateReload: "再読み込み",
         statusOverlap: "部品が重なっています（赤い領域）。離してください。穴をあけるには「%s」を使います。",
         snapLoadsToGrid: "荷重をグリッドにスナップ", loadCoordsHint: "図心 G を通る x、y 軸に対する作用点の座標（軸の向きはキャンバスと同じ）",
         showStressMap: "応力コンター図", stressScale: "カラースケール", stressScaleAuto: "自動", stressScaleFixed: "固定", stressRefLimit: "上限値", stressGamma: "色の分布",
@@ -901,6 +912,7 @@ const translations = {
     },
 
     ko: {
+        statusSeparate: "부재가 서로 닿지 않습니다. 결과는 하나의 강체 단면으로 가정한 값입니다.", deleteItem: "삭제", undo: "실행 취소 (Ctrl+Z)", redo: "다시 실행 (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "불투명도", settingsLabel: "설정", fullscreen: "전체 화면", tipViewTop: "평면도", tipViewFront: "정면도", tipViewRight: "우측면도", tipViewIso: "등각투상도", tipFitAll: "전체 맞춤", fileReadError: "파일 읽기 오류!", svgExportError: "SVG를 저장하는 중 오류가 발생했습니다:", updateAvailable: "새 업데이트가 있습니다.", updateReload: "새로 고침",
         statusOverlap: "부재가 겹칩니다(빨간 영역). 서로 떼어 놓으세요. 구멍은 ‘%s’ 도구를 사용하세요.",
         snapLoadsToGrid: "하중을 격자에 맞춤", loadCoordsHint: "도심 G를 지나는 x, y 축에 대한 작용점 좌표 (축 방향은 캔버스와 동일)",
         showStressMap: "응력 컨투어", stressScale: "색상 스케일", stressScaleAuto: "자동", stressScaleFixed: "고정", stressRefLimit: "상한값", stressGamma: "색 분포",
@@ -956,6 +968,7 @@ const translations = {
     },
 
     fa: {
+        statusSeparate: "قطعه‌ها به هم نمی‌رسند؛ نتایج با فرض یک مقطع صلب یکپارچه محاسبه شده‌اند.", deleteItem: "حذف", undo: "واگرد (Ctrl+Z)", redo: "ازنو (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "کدری", settingsLabel: "تنظیمات", fullscreen: "تمام صفحه", tipViewTop: "نمای بالا", tipViewFront: "نمای جلو", tipViewRight: "نمای راست", tipViewIso: "نمای ایزومتریک", tipFitAll: "برازش همه", fileReadError: "خطا در خواندن پرونده!", svgExportError: "هنگام ذخیره SVG خطایی رخ داد:", updateAvailable: "به‌روزرسانی تازه‌ای موجود است.", updateReload: "بارگذاری دوباره",
         statusOverlap: "قطعه‌ها روی هم افتاده‌اند (ناحیهٔ قرمز). آن‌ها را جدا کنید؛ برای سوراخ از «%s» استفاده کنید.",
         snapLoadsToGrid: "چسباندن بارها به شبکه", loadCoordsHint: "نقطهٔ اثر نسبت به محورهای مرکزی x و y گذرنده از G (جهت محورها مانند بوم)",
         showStressMap: "نقشه تنش", stressScale: "مقیاس رنگ", stressScaleAuto: "خودکار", stressScaleFixed: "ثابت", stressRefLimit: "حد بالا", stressGamma: "توزیع رنگ",
@@ -1011,6 +1024,7 @@ const translations = {
     },
 
     hi: {
+        statusSeparate: "भाग एक-दूसरे को नहीं छूते; परिणाम एक ही दृढ़ अनुप्रस्थ काट मानकर निकाले गए हैं।", deleteItem: "हटाएँ", undo: "पूर्ववत करें (Ctrl+Z)", redo: "फिर से करें (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "अपारदर्शिता", settingsLabel: "सेटिंग्स", fullscreen: "पूर्ण स्क्रीन", tipViewTop: "ऊपर का दृश्य", tipViewFront: "सामने का दृश्य", tipViewRight: "दाएँ का दृश्य", tipViewIso: "सम-मितीय दृश्य", tipFitAll: "सब फ़िट करें", fileReadError: "फ़ाइल पढ़ने में त्रुटि!", svgExportError: "SVG सहेजते समय त्रुटि हुई:", updateAvailable: "नया अद्यतन उपलब्ध है।", updateReload: "पुनः लोड करें",
         statusOverlap: "भाग एक-दूसरे पर चढ़े हैं (लाल क्षेत्र)। उन्हें अलग करें; छेद के लिए “%s” का उपयोग करें।",
         snapLoadsToGrid: "भार को ग्रिड पर स्नैप करें", loadCoordsHint: "G से होकर जाने वाले केंद्रकीय x, y अक्षों के सापेक्ष अनुप्रयोग बिंदु (अक्ष दिशाएँ कैनवास जैसी)",
         showStressMap: "प्रतिबल मानचित्र", stressScale: "रंग पैमाना", stressScaleAuto: "स्वचालित", stressScaleFixed: "स्थिर", stressRefLimit: "ऊपरी सीमा", stressGamma: "रंग वितरण",
@@ -1066,6 +1080,7 @@ const translations = {
     },
 
     bn: {
+        statusSeparate: "অংশগুলো একে অপরকে স্পর্শ করছে না; ফলাফল একটি একক দৃঢ় প্রস্থচ্ছেদ ধরে হিসাব করা হয়েছে।", deleteItem: "মুছুন", undo: "পূর্বাবস্থায় ফেরান (Ctrl+Z)", redo: "আবার করুন (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "অস্বচ্ছতা", settingsLabel: "সেটিংস", fullscreen: "পূর্ণ স্ক্রিন", tipViewTop: "উপরের দৃশ্য", tipViewFront: "সম্মুখ দৃশ্য", tipViewRight: "ডান দৃশ্য", tipViewIso: "সমমিতিক দৃশ্য", tipFitAll: "সব মানানসই", fileReadError: "ফাইল পড়ায় ত্রুটি!", svgExportError: "SVG সংরক্ষণের সময় ত্রুটি ঘটেছে:", updateAvailable: "নতুন হালনাগাদ পাওয়া যাচ্ছে।", updateReload: "পুনরায় লোড",
         statusOverlap: "অংশগুলো একে অপরের উপর পড়েছে (লাল অঞ্চল)। আলাদা করুন; ছিদ্রের জন্য “%s” ব্যবহার করুন।",
         snapLoadsToGrid: "ভার গ্রিডে স্ন্যাপ করুন", loadCoordsHint: "G দিয়ে যাওয়া কেন্দ্রীয় x, y অক্ষের সাপেক্ষে প্রয়োগ বিন্দু (অক্ষের দিক ক্যানভাসের মতো)",
         showStressMap: "পীড়ন মানচিত্র", stressScale: "রঙ স্কেল", stressScaleAuto: "স্বয়ংক্রিয়", stressScaleFixed: "স্থির", stressRefLimit: "ঊর্ধ্বসীমা", stressGamma: "রঙ বণ্টন",
@@ -1121,6 +1136,7 @@ const translations = {
     },
 
     he: {
+        statusSeparate: "החלקים אינם נוגעים זה בזה; התוצאות מניחות חתך קשיח אחד.", deleteItem: "מחק", undo: "בטל (Ctrl+Z)", redo: "בצע שוב (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "אטימות", settingsLabel: "הגדרות", fullscreen: "מסך מלא", tipViewTop: "מבט על", tipViewFront: "מבט חזית", tipViewRight: "מבט ימין", tipViewIso: "מבט איזומטרי", tipFitAll: "התאם הכול", fileReadError: "שגיאה בקריאת הקובץ!", svgExportError: "אירעה שגיאה בשמירת ה-SVG:", updateAvailable: "עדכון חדש זמין.", updateReload: "רענן",
         statusOverlap: "החלקים חופפים (אזור אדום). הפרידו ביניהם; ליצירת חור השתמשו ב-“%s”.",
         snapLoadsToGrid: "הצמדת עומסים לרשת", loadCoordsHint: "נקודת הפעלה ביחס לצירים המרכזיים x, y העוברים דרך G (כיווני הצירים כמו בקנבס)",
         showStressMap: "מפת מאמצים", stressScale: "סולם צבעים", stressScaleAuto: "אוטומטי", stressScaleFixed: "קבוע", stressRefLimit: "גבול עליון", stressGamma: "פיזור צבע",
@@ -1176,6 +1192,7 @@ const translations = {
     },
 
     ur: {
+        statusSeparate: "حصے ایک دوسرے کو نہیں چھوتے؛ نتائج ایک ہی سخت مقطع فرض کر کے نکالے گئے ہیں۔", deleteItem: "حذف کریں", undo: "واپس کریں (Ctrl+Z)", redo: "دوبارہ کریں (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "غیر شفافیت", settingsLabel: "ترتیبات", fullscreen: "فل سکرین", tipViewTop: "اوپر کا منظر", tipViewFront: "سامنے کا منظر", tipViewRight: "دائیں منظر", tipViewIso: "ہم پیمائشی منظر", tipFitAll: "سب سمائیں", fileReadError: "فائل پڑھنے میں خرابی!", svgExportError: "SVG محفوظ کرتے وقت خرابی پیش آئی:", updateAvailable: "نئی تازہ کاری دستیاب ہے۔", updateReload: "دوبارہ لوڈ کریں",
         statusOverlap: "حصے ایک دوسرے پر آ رہے ہیں (سرخ علاقہ)۔ انہیں الگ کریں؛ سوراخ کے لیے “%s” استعمال کریں۔",
         snapLoadsToGrid: "بوجھ کو گرڈ سے جوڑیں", loadCoordsHint: "G سے گزرنے والے مرکزی محور x، y کے لحاظ سے نقطۂ اطلاق (محوروں کی سمتیں کینوس کی طرح)",
         showStressMap: "دباؤ کا نقشہ", stressScale: "رنگ پیمانہ", stressScaleAuto: "خودکار", stressScaleFixed: "مقررہ", stressRefLimit: "بالائی حد", stressGamma: "رنگ کی تقسیم",
@@ -1231,6 +1248,7 @@ const translations = {
     },
 
     el: {
+        statusSeparate: "Τα τμήματα δεν εφάπτονται· τα αποτελέσματα θεωρούν μία ενιαία άκαμπτη διατομή.", deleteItem: "Διαγραφή", undo: "Αναίρεση (Ctrl+Z)", redo: "Επανάληψη (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Αδιαφάνεια", settingsLabel: "Ρυθμίσεις", fullscreen: "Πλήρης Οθόνη", tipViewTop: "Κάτοψη", tipViewFront: "Πρόσοψη", tipViewRight: "Δεξιά Όψη", tipViewIso: "Ισομετρική Όψη", tipFitAll: "Προσαρμογή Όλων", fileReadError: "Σφάλμα ανάγνωσης αρχείου!", svgExportError: "Παρουσιάστηκε σφάλμα κατά την αποθήκευση του SVG:", updateAvailable: "Νέα ενημέρωση είναι διαθέσιμη.", updateReload: "Επαναφόρτωση",
         statusOverlap: "Τα τμήματα επικαλύπτονται (κόκκινη περιοχή). Χωρίστε τα· για οπή χρησιμοποιήστε «%s».",
         snapLoadsToGrid: "Προσκόλληση φορτίων στο πλέγμα", loadCoordsHint: "Σημείο εφαρμογής ως προς τους κεντροβαρικούς άξονες x, y μέσω του G (κατευθύνσεις όπως στον καμβά)",
         showStressMap: "Χάρτης τάσεων", stressScale: "Χρωματική κλίμακα", stressScaleAuto: "Αυτόματο", stressScaleFixed: "Σταθερό", stressRefLimit: "Άνω όριο", stressGamma: "Κατανομή χρώματος",
@@ -1286,6 +1304,7 @@ const translations = {
     },
 
     ro: {
+        statusSeparate: "Piesele nu se ating; rezultatele presupun o singură secțiune rigidă.", deleteItem: "Șterge", undo: "Anulează (Ctrl+Z)", redo: "Refă (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opacitate", settingsLabel: "Setări", fullscreen: "Ecran Complet", tipViewTop: "Vedere de Sus", tipViewFront: "Vedere Frontală", tipViewRight: "Vedere din Dreapta", tipViewIso: "Vedere Izometrică", tipFitAll: "Încadrare Totală", fileReadError: "Eroare la citirea fișierului!", svgExportError: "A apărut o eroare la salvarea SVG:", updateAvailable: "O nouă actualizare este disponibilă.", updateReload: "Reîncărcați",
         statusOverlap: "Piesele se suprapun (zona roșie). Separați-le; pentru un gol folosiți „%s”.",
         snapLoadsToGrid: "Fixează sarcinile pe grilă", loadCoordsHint: "Punctul de aplicare față de axele centrale x, y prin G (direcțiile ca pe planșă)",
         showStressMap: "Hartă tensiuni", stressScale: "Scară de culori", stressScaleAuto: "Automat", stressScaleFixed: "Fix", stressRefLimit: "Limită superioară", stressGamma: "Distribuție culori",
@@ -1341,6 +1360,7 @@ const translations = {
     },
 
     bg: {
+        statusSeparate: "Частите не се допират; резултатите приемат едно общо кораво сечение.", deleteItem: "Изтриване", undo: "Отмяна (Ctrl+Z)", redo: "Повторение (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Непрозрачност", settingsLabel: "Настройки", fullscreen: "Пълен екран", tipViewTop: "Изглед отгоре", tipViewFront: "Изглед отпред", tipViewRight: "Изглед отдясно", tipViewIso: "Изометричен изглед", tipFitAll: "Побиране на всичко", fileReadError: "Грешка при четене на файла!", svgExportError: "Възникна грешка при запазването на SVG:", updateAvailable: "Налична е нова актуализация.", updateReload: "Презареждане",
         statusOverlap: "Частите се припокриват (червената област). Разделете ги; за отвор използвайте „%s“.",
         snapLoadsToGrid: "Прилепване на товарите към мрежата", loadCoordsHint: "Точка на приложение спрямо централните оси x, y през G (посоки като на платното)",
         showStressMap: "Карта на напреженията", stressScale: "Цветова скала", stressScaleAuto: "Автоматично", stressScaleFixed: "Фиксирано", stressRefLimit: "Горна граница", stressGamma: "Разпределение на цвета",
@@ -1396,6 +1416,7 @@ const translations = {
     },
 
     sl: {
+        statusSeparate: "Deli se ne dotikajo; rezultati predpostavljajo en sam tog prerez.", deleteItem: "Izbriši", undo: "Razveljavi (Ctrl+Z)", redo: "Uveljavi (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Neprosojnost", settingsLabel: "Nastavitve", fullscreen: "Celozaslonski način", tipViewTop: "Pogled od zgoraj", tipViewFront: "Pogled od spredaj", tipViewRight: "Pogled z desne", tipViewIso: "Izometrični pogled", tipFitAll: "Prilagodi vse", fileReadError: "Napaka pri branju datoteke!", svgExportError: "Pri shranjevanju SVG je prišlo do napake:", updateAvailable: "Na voljo je nova posodobitev.", updateReload: "Osveži",
         statusOverlap: "Deli se prekrivajo (rdeče območje). Ločite jih; za odprtino uporabite »%s«.",
         snapLoadsToGrid: "Pripni obtežbe na mrežo", loadCoordsHint: "Prijemališče glede na težiščni osi x, y skozi G (smeri kot na platnu)",
         showStressMap: "Karta napetosti", stressScale: "Barvna lestvica", stressScaleAuto: "Samodejno", stressScaleFixed: "Fiksno", stressRefLimit: "Zgornja meja", stressGamma: "Porazdelitev barv",
@@ -1451,6 +1472,7 @@ const translations = {
     },
 
     sq: {
+        statusSeparate: "Pjesët nuk preken; rezultatet supozojnë një seksion të vetëm të ngurtë.", deleteItem: "Fshi", undo: "Zhbëj (Ctrl+Z)", redo: "Ribëj (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opaciteti", settingsLabel: "Cilësimet", fullscreen: "Ekran i Plotë", tipViewTop: "Pamja nga Lart", tipViewFront: "Pamja Ballore", tipViewRight: "Pamja Djathtas", tipViewIso: "Pamja Izometrike", tipFitAll: "Përshtat të Gjitha", fileReadError: "Gabim në leximin e skedarit!", svgExportError: "Ndodhi një gabim gjatë ruajtjes së SVG:", updateAvailable: "Një përditësim i ri është i disponueshëm.", updateReload: "Ringarko",
         statusOverlap: "Pjesët mbivendosen (zona e kuqe). Ndajini; për një vrimë përdorni “%s”.",
         snapLoadsToGrid: "Ngjit ngarkesat në rrjetë", loadCoordsHint: "Pika e veprimit në lidhje me boshtet qendrore x, y që kalojnë nga G (drejtimet si në kanavacë)",
         showStressMap: "Harta e tensionit", stressScale: "Shkalla e ngjyrave", stressScaleAuto: "Automatik", stressScaleFixed: "Fiks", stressRefLimit: "Kufiri i sipërm", stressGamma: "Shpërndarja e ngjyrave",
@@ -1506,6 +1528,7 @@ const translations = {
     },
 
     hy: {
+        statusSeparate: "Մասերը չեն հպվում. արդյունքները հաշվարկված են որպես մեկ կոշտ հատույթ։", deleteItem: "Ջնջել", undo: "Հետարկել (Ctrl+Z)", redo: "Վերարկել (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Անթափանցիկություն", settingsLabel: "Կարգավորումներ", fullscreen: "Ամբողջ Էկրան", tipViewTop: "Վերևի տեսք", tipViewFront: "Առջևի տեսք", tipViewRight: "Աջ տեսք", tipViewIso: "Իզոմետրիկ տեսք", tipFitAll: "Տեղավորել բոլորը", fileReadError: "Ֆայլի ընթերցման սխալ։", svgExportError: "SVG-ը պահելիս սխալ տեղի ունեցավ՝", updateAvailable: "Հասանելի է նոր թարմացում։", updateReload: "Վերաբեռնել",
         statusOverlap: "Մասերը համընկնում են (կարմիր տիրույթ)։ Առանձնացրեք դրանք. անցքի համար օգտագործեք «%s»։",
         snapLoadsToGrid: "Կցել բեռները ցանցին", loadCoordsHint: "Կիրառման կետը G-ով անցնող x, y կենտրոնական առանցքների նկատմամբ (ուղղությունները՝ ինչպես կտավի վրա)",
         showStressMap: "Larvacutyun k'artez", stressScale: "Guynayin sanduyc", stressScaleAuto: "Avtomat", stressScaleFixed: "Kayun", stressRefLimit: "Verin sahman", stressGamma: "Guyni bašxum",
@@ -1561,6 +1584,7 @@ const translations = {
     },
 
     ka: {
+        statusSeparate: "ნაწილები ერთმანეთს არ ეხება; შედეგები გამოთვლილია ერთიანი ხისტი კვეთისთვის.", deleteItem: "წაშლა", undo: "გაუქმება (Ctrl+Z)", redo: "გამეორება (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "გაუმჭვირვალობა", settingsLabel: "პარამეტრები", fullscreen: "სრული ეკრანი", tipViewTop: "ზედა ხედი", tipViewFront: "წინა ხედი", tipViewRight: "მარჯვენა ხედი", tipViewIso: "იზომეტრიული ხედი", tipFitAll: "ყველას მორგება", fileReadError: "ფაილის წაკითხვის შეცდომა!", svgExportError: "SVG-ის შენახვისას მოხდა შეცდომა:", updateAvailable: "ხელმისაწვდომია ახალი განახლება.", updateReload: "გადატვირთვა",
         statusOverlap: "ნაწილები ერთმანეთს ფარავს (წითელი არე). დააშორეთ ისინი; ხვრელისთვის გამოიყენეთ „%s“.",
         snapLoadsToGrid: "დატვირთვების ბადეზე მიმაგრება", loadCoordsHint: "მოდების წერტილი G-ზე გამავალი ცენტრალური x, y ღერძების მიმართ (მიმართულებები ტილოს მსგავსად)",
         showStressMap: "დაძაბულობის რუკა", stressScale: "ფერთა სკალა", stressScaleAuto: "ავტომატური", stressScaleFixed: "ფიქსირებული", stressRefLimit: "ზედა ზღვარი", stressGamma: "ფერის განაწილება",
@@ -1616,6 +1640,7 @@ const translations = {
     },
 
     ne: {
+        statusSeparate: "भागहरू एकअर्कालाई छुँदैनन्; नतिजा एउटै दृढ खण्ड मानेर निकालिएको हो।", deleteItem: "मेटाउनुहोस्", undo: "पूर्ववत गर्नुहोस् (Ctrl+Z)", redo: "फेरि गर्नुहोस् (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "अपारदर्शिता", settingsLabel: "सेटिङ", fullscreen: "पूर्ण स्क्रिन", tipViewTop: "माथिको दृश्य", tipViewFront: "अगाडिको दृश्य", tipViewRight: "दायाँ दृश्य", tipViewIso: "सममितीय दृश्य", tipFitAll: "सबै मिलाउनुहोस्", fileReadError: "फाइल पढ्न त्रुटि!", svgExportError: "SVG सुरक्षित गर्दा त्रुटि भयो:", updateAvailable: "नयाँ अद्यावधिक उपलब्ध छ।", updateReload: "पुनः लोड",
         statusOverlap: "भागहरू एकअर्कामाथि खप्टिएका छन् (रातो क्षेत्र)। तिनलाई छुट्याउनुहोस्; प्वालका लागि “%s” प्रयोग गर्नुहोस्।",
         snapLoadsToGrid: "भारलाई ग्रिडमा स्न्याप गर्नुहोस्", loadCoordsHint: "G बाट जाने केन्द्रीय x, y अक्षको सापेक्ष प्रयोग बिन्दु (अक्ष दिशा क्यानभास जस्तै)",
         showStressMap: "तनाव नक्सा", stressScale: "रङ मापक", stressScaleAuto: "स्वचालित", stressScaleFixed: "स्थिर", stressRefLimit: "माथिल्लो सीमा", stressGamma: "रङ वितरण",
@@ -1671,6 +1696,7 @@ const translations = {
     },
 
     id: {
+        statusSeparate: "Bagian tidak saling bersentuhan; hasil menganggap satu penampang kaku.", deleteItem: "Hapus", undo: "Urungkan (Ctrl+Z)", redo: "Ulangi (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opasitas", settingsLabel: "Pengaturan", fullscreen: "Layar Penuh", tipViewTop: "Tampak Atas", tipViewFront: "Tampak Depan", tipViewRight: "Tampak Kanan", tipViewIso: "Tampak Isometrik", tipFitAll: "Muat Semua", fileReadError: "Kesalahan membaca berkas!", svgExportError: "Terjadi kesalahan saat menyimpan SVG:", updateAvailable: "Pembaruan baru tersedia.", updateReload: "Muat ulang",
         statusOverlap: "Bagian saling tumpang tindih (area merah). Pisahkan; untuk lubang gunakan “%s”.",
         snapLoadsToGrid: "Tempelkan beban ke kisi", loadCoordsHint: "Titik tangkap terhadap sumbu titik berat x, y melalui G (arah sumbu seperti pada kanvas)",
         showStressMap: "Peta Tegangan", stressScale: "Skala Warna", stressScaleAuto: "Otomatis", stressScaleFixed: "Tetap", stressRefLimit: "Batas atas", stressGamma: "Sebaran warna",
@@ -1726,6 +1752,7 @@ const translations = {
     },
 
     tl: {
+        statusSeparate: "Hindi nagdidikit ang mga bahagi; ipinapalagay ng resulta ang iisang matigas na seksyon.", deleteItem: "Burahin", undo: "I-undo (Ctrl+Z)", redo: "I-redo (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Opacity", settingsLabel: "Mga Setting", fullscreen: "Buong Screen", tipViewTop: "Tanaw sa Itaas", tipViewFront: "Tanaw sa Harap", tipViewRight: "Tanaw sa Kanan", tipViewIso: "Isometrikong Tanaw", tipFitAll: "Ikasya Lahat", fileReadError: "Error sa pagbasa ng file!", svgExportError: "May naganap na error habang isinasave ang SVG:", updateAvailable: "May bagong update na available.", updateReload: "I-reload",
         statusOverlap: "Nagkakapatong ang mga bahagi (pulang lugar). Paghiwalayin ang mga ito; para sa butas, gamitin ang “%s”.",
         snapLoadsToGrid: "I-snap ang mga karga sa grid", loadCoordsHint: "Punto ng aplikasyon kaugnay ng mga sentroidal na aksis x, y na dumaraan sa G (direksyon gaya ng sa canvas)",
         showStressMap: "Mapa ng Stress", stressScale: "Sukat ng Kulay", stressScaleAuto: "Awtomatiko", stressScaleFixed: "Nakapirmi", stressRefLimit: "Itaas na hangganan", stressGamma: "Pagkalat ng kulay",
@@ -1781,6 +1808,7 @@ const translations = {
     },
 
     my: {
+        statusSeparate: "အစိတ်အပိုင်းများ မထိတွေ့ပါ။ ရလဒ်များကို တစ်ခုတည်းသော မာကျောသည့် ဖြတ်ပိုင်းအဖြစ် ယူဆတွက်ချက်ထားသည်။", deleteItem: "ဖျက်ရန်", undo: "နောက်ပြန်ရန် (Ctrl+Z)", redo: "ပြန်လုပ်ရန် (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "မြင်ထင်နိုင်မှု", settingsLabel: "ဆက်တင်များ", fullscreen: "မျက်နှาပြင်အပြည့်", tipViewTop: "အပေါ်မြင်ကွင်း", tipViewFront: "ရှေ့မြင်ကွင်း", tipViewRight: "ညာမြင်ကွင်း", tipViewIso: "အိုက်ဆိုမက်ထရစ်မြင်ကွင်း", tipFitAll: "အားလုံးကိုက်ညီစေ", fileReadError: "ဖိုင်ဖတ်ရာတွင် အမှား!", svgExportError: "SVG သိမ်းဆည်းစဉ် အမှားဖြစ်ပွားခဲ့သည်:", updateAvailable: "အသစ်မွမ်းမံမှု ရနိုင်ပါပြီ။", updateReload: "ပြန်တင်ရန်",
         statusOverlap: "အစိတ်အပိုင်းများ ထပ်နေသည် (အနီရောင်ဧရိယာ)။ ခွဲထားပါ။ အပေါက်အတွက် “%s” ကို သုံးပါ။",
         snapLoadsToGrid: "ဝန်များကို ဇယားကွက်သို့ ကပ်ရန်", loadCoordsHint: "G ကိုဖြတ်သော ဗဟို x, y ဝင်ရိုးများနှင့် နှိုင်းယှဉ်သော သက်ရောက်မှတ် (ဝင်ရိုးလမ်းကြောင်း ကင်းဗတ်စ်အတိုင်း)",
         showStressMap: "ဖိအား မြေပုံ", stressScale: "အရောင် စကေး", stressScaleAuto: "အလိုအလျောက်", stressScaleFixed: "တည်ငြိမ်", stressRefLimit: "အထက်ကန့်သတ်", stressGamma: "အရောင် ဖြန့်ဖြူးမှု",
@@ -1836,6 +1864,7 @@ const translations = {
     },
 
     th: {
+        statusSeparate: "ชิ้นส่วนไม่สัมผัสกัน ผลลัพธ์คำนวณโดยถือเป็นหน้าตัดแข็งเกร็งเดียว", deleteItem: "ลบ", undo: "เลิกทำ (Ctrl+Z)", redo: "ทำซ้ำ (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "ความทึบ", settingsLabel: "การตั้งค่า", fullscreen: "เต็มหน้าจอ", tipViewTop: "มุมมองด้านบน", tipViewFront: "มุมมองด้านหน้า", tipViewRight: "มุมมองด้านขวา", tipViewIso: "มุมมองไอโซเมตริก", tipFitAll: "พอดีทั้งหมด", fileReadError: "อ่านไฟล์ผิดพลาด!", svgExportError: "เกิดข้อผิดพลาดขณะบันทึก SVG:", updateAvailable: "มีการอัปเดตใหม่", updateReload: "โหลดใหม่",
         statusOverlap: "ชิ้นส่วนซ้อนทับกัน (บริเวณสีแดง) โปรดแยกออกจากกัน หากต้องการเจาะช่องให้ใช้ “%s”",
         snapLoadsToGrid: "สแนปแรงเข้ากับกริด", loadCoordsHint: "จุดกระทำเทียบกับแกน x, y ที่ผ่านจุดเซนทรอยด์ G (ทิศทางแกนตามผืนผ้าใบ)",
         showStressMap: "แผนที่ความเค้น", stressScale: "มาตราส่วนสี", stressScaleAuto: "อัตโนมัติ", stressScaleFixed: "คงที่", stressRefLimit: "ขีดจำกัดบน", stressGamma: "การกระจายสี",
@@ -1891,6 +1920,7 @@ const translations = {
     },
 
     uz: {
+        statusSeparate: "Qismlar bir-biriga tegmaydi; natijalar yagona bikr kesim deb hisoblangan.", deleteItem: "O‘chirish", undo: "Bekor qilish (Ctrl+Z)", redo: "Qaytarish (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Noshaffoflik", settingsLabel: "Sozlamalar", fullscreen: "To'liq Ekran", tipViewTop: "Yuqoridan ko'rinish", tipViewFront: "Old ko'rinish", tipViewRight: "O'ng ko'rinish", tipViewIso: "Izometrik ko'rinish", tipFitAll: "Hammasini sig'dirish", fileReadError: "Faylni o'qishda xato!", svgExportError: "SVG saqlashda xato yuz berdi:", updateAvailable: "Yangi yangilanish mavjud.", updateReload: "Qayta yuklash",
         statusOverlap: "Qismlar ustma-ust tushgan (qizil soha). Ularni ajrating; teshik uchun “%s” dan foydalaning.",
         snapLoadsToGrid: "Yuklarni to‘rga yopishtirish", loadCoordsHint: "Ta’sir nuqtasi G orqali o‘tuvchi markaziy x, y o‘qlarga nisbatan (o‘q yo‘nalishlari kanvasdagidek)",
         showStressMap: "Kuchlanish Xaritasi", stressScale: "Rang Shkalasi", stressScaleAuto: "Avtomatik", stressScaleFixed: "Qatʼiy", stressRefLimit: "Yuqori chegara", stressGamma: "Rang taqsimoti",
@@ -1946,6 +1976,7 @@ const translations = {
     },
 
     dz: {
+        statusSeparate: "ཆ་ཤས་ཚུ་ གཅིག་གིས་གཅིག་ལུ་ རེག་མི་འདུག གྲུབ་འབྲས་ཚུ་ གཅིག་སྒྲིལ་གྱི་ ཆ་ཤས་སྦེ་ བརྩིས་ཡོད།", deleteItem: "བཏོན་གཏང་།", undo: "བཤོལ། (Ctrl+Z)", redo: "ལོག་འབད། (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "དྭངས་གསལ་མེད་པ", settingsLabel: "སྒྲིག་འགོད།", fullscreen: "གསལ་གཞི་གང་བ", tipViewTop: "སྟེང་གི་མཐོང་སྣང་།", tipViewFront: "མདུན་གྱི་མཐོང་སྣང་།", tipViewRight: "གཡས་ཀྱི་མཐོང་སྣང་།", tipViewIso: "ཚད་མཉམ་མཐོང་སྣང་།", tipFitAll: "ཆ་མཉམ་ཚུད་བཟོ།", fileReadError: "ཡིག་སྣོད་ལྷག་ནི་ལུ་འཛོལ་བ།", svgExportError: "SVG བསྲུང་བའི་སྐབས་འཛོལ་བ་བྱུང་ཡི།", updateAvailable: "གསར་བཅོས་གསརཔ་ཡོད།", updateReload: "ལོག་མངོན་གསལ།",
         statusOverlap: "ཆ་ཤས་ཚུ་ གཅིག་ཁར་གཅིག་ བརྩེགས་ནུག (ས་ཁོངས་དམརཔོ)། སོ་སོར་བཟོ། དོང་གི་དོན་ལུ་ “%s” ལག་ལེན་འཐབ།",
         snapLoadsToGrid: "ཁུར་ཚུ་ གིརིཌ་ལུ་ སྦྱར།", loadCoordsHint: "G བརྒྱུད་དེ་འགྱོ་མི་ x, y ཤུར་ཐིག་ལུ་ གཞི་བཞག་པའི་ བཀོལ་ས། (ཤུར་ཐིག་གི་ཁ་ཕྱོགས་ ཀེན་བཱསི་བཟུམ།)",
         showStressMap: "ཐེབས་ཤུགས་ས་ཁྲ།", stressScale: "ཚོས་གཞིའི་ཚད།", stressScaleAuto: "རང་འགུལ།", stressScaleFixed: "བརྟན་པོ།", stressRefLimit: "གོང་མཐའ།", stressGamma: "ཚོས་གཞིའི་ཁྱབ།",
@@ -2001,6 +2032,7 @@ const translations = {
     },
 
     tg: {
+        statusSeparate: "Қисмҳо ба ҳам намерасанд; натиҷаҳо барои як буриши сахти ягона ҳисоб шудаанд.", deleteItem: "Нест кардан", undo: "Бекор кардан (Ctrl+Z)", redo: "Такрор кардан (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Ношаффофӣ", settingsLabel: "Танзимот", fullscreen: "Экрани пурра", tipViewTop: "Намуди боло", tipViewFront: "Намуди пеш", tipViewRight: "Намуди рост", tipViewIso: "Намуди изометрӣ", tipFitAll: "Ҳамаро ҷойгир кардан", fileReadError: "Хатои хондани файл!", svgExportError: "Ҳангоми нигоҳ доштани SVG хато рух дод:", updateAvailable: "Навсозии нав дастрас аст.", updateReload: "Аз нав бор кардан",
         statusOverlap: "Қисмҳо болои ҳам меоянд (минтақаи сурх). Онҳоро ҷудо кунед; барои сӯрохӣ «%s»-ро истифода баред.",
         snapLoadsToGrid: "Часпонидани борҳо ба тӯр", loadCoordsHint: "Нуқтаи татбиқ нисбат ба меҳварҳои марказии x, y аз G (самтҳо мисли дар канва)",
         showStressMap: "Харитаи Кашиш", stressScale: "Миқёси ранг", stressScaleAuto: "Худкор", stressScaleFixed: "Собит", stressRefLimit: "Ҳадди болоӣ", stressGamma: "Тақсимоти ранг",
@@ -2056,6 +2088,7 @@ const translations = {
     },
 
     ky: {
+        statusSeparate: "Бөлүктөр бири-бирине тийбейт; жыйынтыктар бирдиктүү катуу кесилиш катары эсептелди.", deleteItem: "Өчүрүү", undo: "Артка кайтаруу (Ctrl+Z)", redo: "Кайталоо (Ctrl+Y)", neutralAxisAbbr: "σ = 0", opacity: "Тунук эместик", settingsLabel: "Жөндөөлөр", fullscreen: "Толук Экран", tipViewTop: "Үстүнкү көрүнүш", tipViewFront: "Алдыңкы көрүнүш", tipViewRight: "Оң көрүнүш", tipViewIso: "Изометриялык көрүнүш", tipFitAll: "Баарын батыруу", fileReadError: "Файлды окууда ката!", svgExportError: "SVG сактоодо ката кетти:", updateAvailable: "Жаңы жаңылоо жеткиликтүү.", updateReload: "Кайра жүктөө",
         statusOverlap: "Бөлүктөр бири-бирине кабатталган (кызыл аймак). Аларды ажыратыңыз; тешик үчүн «%s» колдонуңуз.",
         snapLoadsToGrid: "Жүктөрдү торчого жабыштыруу", loadCoordsHint: "G аркылуу өткөн борбордук x, y окторуна карата таасир чекити (октордун багыты полотнодогудай)",
         showStressMap: "Кернөө Картасы", stressScale: "Түс шкаласы", stressScaleAuto: "Автоматтык", stressScaleFixed: "Туруктуу", stressRefLimit: "Жогорку чек", stressGamma: "Түс бөлүштүрүү",
@@ -2156,12 +2189,19 @@ function applyTranslations() {
         }
     });
 
+    // Görünen metni olmayan öğeler (tuval)
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+        const translated = t(el.getAttribute('data-i18n-aria'));
+        el.setAttribute('aria-label', translated);
+    });
+
     // data-i18n-title attribute'lu elementleri güncelle
     document.querySelectorAll('[data-i18n-title]').forEach(el => {
         const key = el.getAttribute('data-i18n-title');
         const translated = t(key);
         if (translated !== key) {
             el.title = translated;
+            if (el.tagName === 'BUTTON') el.setAttribute('aria-label', translated);   // görünen ad simge ya da "+"
         }
     });
 }

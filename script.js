@@ -57,6 +57,7 @@ const outputs = {
     valResPhiM: document.getElementById('valResPhiM'),
     valResMx: document.getElementById('valResMx'),
     valResMy: document.getElementById('valResMy'),
+    valN: document.getElementById('valN'),
     boxMomentResults: document.getElementById('momentResultsBox'),
     valIxRot: document.getElementById('valIxRot'),
     valIyRot: document.getElementById('valIyRot'),
@@ -108,6 +109,9 @@ const POINT_LOAD_COLOR = '#E13838';
 // panelde 15 basamaklı kayan nokta artığı kalmaz
 const FREE_LOAD_STEP = 0.1;
 const MOMENT_VECTOR_COLOR = '#F27179';
+// Bundan küçük moment (N·mm) yok sayılır: ağırlık merkezine konan yükün yuvarlama artığı "moment var" diye
+// okunup rastgele yönlü bir tarafsız eksen çizilmesin
+const MIN_MOMENT = 1;
 
 // Seçili eleman (liste üzerinden)
 let selectedElement = null; // { type: 'rectangle' | 'point' | 'circle', index: number }
@@ -234,6 +238,8 @@ let calc = {
 
     // Katı parçalar üst üste biniyor: sonuç yok, durum satırı nedenini söyler
     overlap: false,
+    // Katı parçalar birbirine değmiyor: sonuç geçerli ama tek kesit varsayımıyla (uyarı gösterilir)
+    separate: false,
 
     // Eksen Dönüştürme
     rotationAngle: 0,
@@ -893,8 +899,19 @@ function setupEventListeners() {
         }
     });
 
+    // Geri al / yinele
+    document.getElementById('btnUndo').addEventListener('click', undo);
+    document.getElementById('btnRedo').addEventListener('click', redo);
+
     // Tuşlar
     document.addEventListener('keydown', (e) => {
+        if (isTextEntry(e.target)) return;   // sayı kutusunda Delete ve Ctrl+Z kutunun kendi metnine aittir
+        const key = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
+            e.preventDefault();
+            if (key === 'y' || e.shiftKey) redo(); else undo();
+            return;
+        }
         if (e.key === 'Delete' && selectedElement) {
             if (selectedElement.type === 'rectangle') {
                 rectangles.splice(selectedElement.index, 1);
@@ -1040,7 +1057,7 @@ function setupEventListeners() {
 
     // Görselleştirme toggleları
     controls.cbAxes.addEventListener('change', draw);
-    controls.cbPrincipalAxes.addEventListener('change', draw);
+    controls.cbPrincipalAxes.addEventListener('change', () => { updatePrincipalResults(); draw(); });
     controls.cbNeutralAxis.addEventListener('change', draw);
     controls.cbStress.addEventListener('change', draw);
     // Harita 2B tuvali, renk skalasını ve 3B gövdeyi birlikte besler
@@ -1130,6 +1147,8 @@ function setupEventListeners() {
     window.addEventListener('languageChanged', () => {
         updateMode(); // Ensure panel titles are correct
         updateStatus();
+        updateShapesList();
+        updateCanvasSummary();
         draw();
     });
 
@@ -1206,6 +1225,10 @@ function setTool(tool) {
     const solidTool = solidToolOf(tool);
     const activeBtn = document.getElementById('btn' + solidTool.charAt(0).toUpperCase() + solidTool.slice(1));
     if (activeBtn) activeBtn.classList.add('active');
+    ['btnRectangle', 'btnCircle', 'btnHalfCircle', 'btnQuarterCircle', 'btnPoint', 'btnPan'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.setAttribute('aria-pressed', String(btn === activeBtn));
+    });
     const btnCutMode = document.getElementById('btnCutMode');
     if (btnCutMode) {
         btnCutMode.classList.toggle('active', isCutTool(tool));
@@ -1247,6 +1270,10 @@ function updateStatus() {
         statusLabel.textContent = '⚠️ ' + t('statusOverlap').replace('%s', t('toolSubtract'));
         return;
     }
+    if (calc.separate) {
+        statusLabel.textContent = '⚠️ ' + t('statusSeparate');
+        return;
+    }
     const messages = {
         rectangle: t('statusDrawRectangle'),
         cut: t('statusSubtractRectangle'),
@@ -1257,8 +1284,8 @@ function updateStatus() {
         cutHalfCircle: t('statusSubtractHalfCircle'),
         cutQuarterCircle: t('statusSubtractQuarterCircle'),
         point: t('statusAddPoint'),
-        move: "Modeli düzenle",
-        pan: "Çizimi taşı"
+        move: t('toolEdit'),
+        pan: t('statusMove')
     };
     const msg = messages[currentTool] || t('statusReady');
     statusLabel.textContent = "🚧 " + msg;
@@ -1353,16 +1380,21 @@ function updateMode() {
     const forceSectionTitle = document.getElementById('forceSectionTitle');
     if (forceSectionTitle) forceSectionTitle.style.display = 'block';
 
-    // Eksen Dönüşümü ve Asal Atalet - gizle (sadece atalet modunda)
+    // Eksen Dönüşümü - gizle (sadece atalet modunda)
     const rotationSection = document.getElementById('rotationSection');
     if (rotationSection) rotationSection.style.display = 'none';
     const rotatedResultsBox = document.getElementById('rotatedResultsBox');
     if (rotatedResultsBox) rotatedResultsBox.style.display = 'none';
-    const principalResultsBox = document.getElementById('principalResultsBox');
-    if (principalResultsBox) principalResultsBox.style.display = 'none';
+    updatePrincipalResults();
 
     updateForcesList();
     updateStatus();
+}
+
+// I1, I2 ve φ, "Asal Eksenler" açıkken görünür: tuvaldeki eksenlerin sayısal karşılığıdır
+function updatePrincipalResults() {
+    const box = document.getElementById('principalResultsBox');
+    if (box) box.style.display = controls.cbPrincipalAxes.checked ? 'flex' : 'none';
 }
 
 // === MOUSE OLAYLARI ===
@@ -2244,7 +2276,7 @@ function fitToScreen() {
     }
 
     // 3. Hesaplama Göstergeleri
-    if (calc && calc.area > 0 && Math.abs(calc.moment) > 1e-6) {
+    if (calc && calc.area > 0 && calc.moment > MIN_MOMENT) {
         if (controls.cbForceVector.checked) {
             const sectionSize = Math.max(calc.xMax - calc.xMin, calc.yMax - calc.yMin);
             const len = sectionSize * 0.20;
@@ -2307,14 +2339,17 @@ function fitToScreen() {
 
     const padding = 50; 
     const availableWidth = canvas.width - padding * 2;
-    const availableHeight = canvas.height - padding * 2;
+    // Dar ekranda araç çubuğu tuvalin üstünde yataydır: çizim onun altına sığdırılır
+    const tools = document.querySelector('.drawing-tools-panel');
+    const toolsInset = tools && tools.offsetWidth > tools.offsetHeight ? tools.offsetTop + tools.offsetHeight : 0;
+    const availableHeight = canvas.height - toolsInset - padding * 2;
 
     const requiredScaleX = availableWidth / sectionWidth;
     const requiredScaleY = availableHeight / sectionHeight;
     let optimalScale = Math.min(requiredScaleX, requiredScaleY);
     if (!isFinite(optimalScale) || optimalScale <= 0) optimalScale = 2.0;
 
-    optimalScale *= 1.15; // Küçük bir pay daha bırak
+    if (!toolsInset) optimalScale *= 1.15; // Küçük bir pay daha bırak (dar tuvalde gerilme etiketleri kesilirdi)
     viewState.zoom = Math.max(viewState.minZoom, Math.min(viewState.maxZoom, optimalScale));
 
     const currentScale = viewState.zoom;
@@ -2322,10 +2357,71 @@ function fitToScreen() {
     const gridCenterY = WORLD_SIZE_Y / 2;
 
     viewState.panX = (sectionCenterX - gridCenterX) * currentScale;
-    const yOffset = -(canvas.height * 0.05);
+    const yOffset = toolsInset ? toolsInset / 2 : -(canvas.height * 0.05);
     viewState.panY = -(sectionCenterY - gridCenterY) * currentScale + yOffset;
     
     draw();
+}
+
+// === GERİ AL / YİNELE ===
+// Anlık görüntü yöntemi: modeli değiştiren her yol hesapla()'dan geçtiği için kayıt tek yerden yapılır.
+// Sürükleme sürerken kaydedilmez, bırakınca tek adım olur; momenti yazarken / kaydırırken art arda gelen
+// değişiklikler de tek adımda toplanır.
+const HISTORY_LIMIT = 100;
+const HISTORY_MERGE_MS = 1000;
+let modelHistory = [];
+let historyIndex = -1;
+let lastMomentEdit = 0;      // son kayıt yalnız moment değişikliğiyse zamanı, değilse 0
+
+function captureModel() {
+    return {
+        shapes: JSON.stringify({ rectangles, circles, holes, points }),
+        moment: `${Number(inputs.tbMoment.value) || 0}|${Number(inputs.tbMomentAngle.value) || 0}`
+    };
+}
+
+function recordHistory() {
+    if (isMoving || isResizing || isDrawing) return;
+    const now = captureModel(), last = modelHistory[historyIndex];
+    if (last && last.shapes === now.shapes && last.moment === now.moment) return;
+    const momentOnly = !!last && last.shapes === now.shapes;
+    const time = Date.now();
+    modelHistory.length = historyIndex + 1;   // geri alınmış adımlar yeni değişiklikle düşer
+    if (momentOnly && lastMomentEdit && time - lastMomentEdit < HISTORY_MERGE_MS) modelHistory.pop();
+    modelHistory.push(now);
+    if (modelHistory.length > HISTORY_LIMIT) modelHistory.shift();
+    historyIndex = modelHistory.length - 1;
+    lastMomentEdit = momentOnly ? time : 0;
+    updateHistoryButtons();
+}
+
+function restoreHistory(index) {
+    if (isMoving || isResizing || isDrawing || !modelHistory[index]) return;
+    historyIndex = index;
+    lastMomentEdit = 0;
+    const s = modelHistory[index];
+    ({ rectangles, circles, holes, points } = JSON.parse(s.shapes));
+    const [m, angle] = s.moment.split('|');
+    inputs.tbMoment.value = m;
+    inputs.tbMomentAngle.value = angle;
+    inputs.trackBarMomentAngle.value = angle;
+    clearElementSelection();
+    updateRectangleList();
+    updatePointList();
+    updateAll();
+    updateHistoryButtons();
+}
+function undo() { restoreHistory(historyIndex - 1); }
+function redo() { restoreHistory(historyIndex + 1); }
+
+function updateHistoryButtons() {
+    const u = document.getElementById('btnUndo'), r = document.getElementById('btnRedo');
+    if (u) u.disabled = historyIndex <= 0;
+    if (r) r.disabled = historyIndex >= modelHistory.length - 1;
+}
+
+function isTextEntry(el) {
+    return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(el.type)));
 }
 
 // === TEMİZLE ===
@@ -2440,7 +2536,7 @@ function loadProjectData(data) {
     updatePointList();
     updateAll();
 
-    if (statusLabel && !calc.overlap) statusLabel.textContent = t('statusReady');
+    if (statusLabel && !calc.overlap && !calc.separate) statusLabel.textContent = t('statusReady');
 }
 
 function handleFileSelect(event) {
@@ -2453,7 +2549,7 @@ function handleFileSelect(event) {
             loadProjectData(JSON.parse(e.target.result));
         } catch (err) {
             console.error("Error parsing project file:", err);
-            alert("Dosya okuma hatası!");
+            alert(t('fileReadError'));
         }
         // Clear input to allow loading the same file again
         if (event.target && event.target.value) {
@@ -2815,7 +2911,8 @@ function updateShapesList() {
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'btn-delete-shape';
         deleteBtn.innerHTML = '×';
-        deleteBtn.title = 'Sil';
+        deleteBtn.title = t('deleteItem');
+        deleteBtn.setAttribute('aria-label', `${t('deleteItem')}: ${nameSpan.textContent}`);
         deleteBtn.onclick = (e) => {
             e.stopPropagation();
             if (item.type === 'rectangle') {
@@ -2889,7 +2986,8 @@ function updateForcesList() {
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'btn-delete-shape';
         deleteBtn.innerHTML = '×';
-        deleteBtn.title = 'Sil';
+        deleteBtn.title = t('deleteItem');
+        deleteBtn.setAttribute('aria-label', `${t('deleteItem')}: ${nameSpan.textContent}`);
         deleteBtn.onclick = (e) => {
             e.stopPropagation();
             points.splice(i, 1);
@@ -3156,9 +3254,12 @@ function hesapla() {
     // Önceki kesitin sonuçları kalmasın: alan 0 iken (boş çizim, tümü boşluk) hesap erken döner
     resetCalcResults();
 
-    const hadOverlap = calc.overlap;
+    recordHistory();
+
+    const hadWarning = calc.overlap || calc.separate;
     calc.overlap = checkIntersectionExists();
-    if (calc.overlap || hadOverlap) updateStatus();
+    calc.separate = !calc.overlap && !isSectionConnected([...rectangles, ...circles], holes);
+    if (calc.overlap || calc.separate || hadWarning) updateStatus();
 
     if (calc.overlap) {
         updateOutputs();
@@ -3416,16 +3517,8 @@ function hesaplaDisMerkezlik() {
     calc.moment = Math.sqrt(calc.momentX * calc.momentX + calc.momentY * calc.momentY);
 
     // Moment açısı (Toplam moment için)
-    if (Math.abs(calc.momentX) > 1e-10) {
-        let angle = Math.atan(Math.abs(calc.momentY / calc.momentX)) * RAD2DEG;
-        if (calc.momentX > 0) {
-            calc.momentAngle = calc.momentY > 0 ? angle : 360 - angle;
-        } else {
-            calc.momentAngle = calc.momentY > 0 ? 180 - angle : 180 + angle;
-        }
-    } else {
-        calc.momentAngle = calc.momentY > 0 ? 90 : 270;
-    }
+    calc.momentAngle = Math.atan2(calc.momentY, calc.momentX) * RAD2DEG;
+    if (calc.momentAngle < 0) calc.momentAngle += 360;
 
     // Sol paneldeki Mx ve My inputlarını güncelle (dış merkezlik modu)
     if (inputs.tbMomentX) inputs.tbMomentX.value = (Mx_ext / 1e6).toFixed(2);
@@ -3559,6 +3652,18 @@ function hesaplaRotasyon() {
 }
 
 // === ÇIKTI GÜNCELLEME ===
+// Sabit ondalıklı yazım; yuvarlama artığı "-0.00" diye görünmesin
+function formatFixed(v, digits) {
+    const s = v.toFixed(digits);
+    return Number(s) === 0 ? (0).toFixed(digits) : s;
+}
+
+// Açı [0, 360): 359.97° "360.0" değil "0.0" yazılır
+function formatAngle(deg) {
+    const s = formatFixed(((deg % 360) + 360) % 360, 1);
+    return s === '360.0' ? '0.0' : s;
+}
+
 function updateOutputs() {
     // 1. Atalet Momentleri
     if (outputs.valIx) outputs.valIx.textContent = formatNumber(calc.Ix);
@@ -3586,13 +3691,16 @@ function updateOutputs() {
     }
 
     // 4. Gerilmeler
-    if (outputs.valSigmaMax) outputs.valSigmaMax.textContent = calc.sigmaMax.toFixed(2);
-    if (outputs.valSigmaMin) outputs.valSigmaMin.textContent = calc.sigmaMin.toFixed(2);
+    if (outputs.valSigmaMax) outputs.valSigmaMax.textContent = formatFixed(calc.sigmaMax, 2);
+    if (outputs.valSigmaMin) outputs.valSigmaMin.textContent = formatFixed(calc.sigmaMin, 2);
 
     // 5. Tarafsız Eksen
-    if (outputs.valNeutralPhi) outputs.valNeutralPhi.textContent = calc.neutralPhi.toFixed(1);
-    if (outputs.valNeutralXt) outputs.valNeutralXt.textContent = isFinite(calc.neutralXt) ? calc.neutralXt.toFixed(1) : '∞';
-    if (outputs.valNeutralYt) outputs.valNeutralYt.textContent = isFinite(calc.neutralYt) ? calc.neutralYt.toFixed(1) : '∞';
+    // Moment yoksa tarafsız eksen de yönü de yoktur (merkezi yük ya da yük yok)
+    const hasMoment = calc.moment > MIN_MOMENT;
+    const intercept = (v) => (!hasMoment ? '—' : isFinite(v) ? formatFixed(v, 1) : '∞');
+    if (outputs.valNeutralPhi) outputs.valNeutralPhi.textContent = hasMoment ? formatFixed(calc.neutralPhi, 1) : '—';
+    if (outputs.valNeutralXt) outputs.valNeutralXt.textContent = intercept(calc.neutralXt);
+    if (outputs.valNeutralYt) outputs.valNeutralYt.textContent = intercept(calc.neutralYt);
 
     // 6. Dönüştürülmüş Atalet Momentleri
     if (outputs.boxRotatedResults) {
@@ -3606,10 +3714,11 @@ function updateOutputs() {
     if (outputs.boxMomentResults) {
         outputs.boxMomentResults.style.display = 'flex';
     }
-    if (outputs.valResM) outputs.valResM.textContent = (calc.moment / 1e6).toFixed(2);
-    if (outputs.valResPhiM) outputs.valResPhiM.textContent = calc.momentAngle.toFixed(1);
-    if (outputs.valResMx) outputs.valResMx.textContent = (calc.momentX / 1e6).toFixed(2);
-    if (outputs.valResMy) outputs.valResMy.textContent = (calc.momentY / 1e6).toFixed(2);
+    if (outputs.valN) outputs.valN.textContent = formatFixed(calc.totalForce / 1000, 2);
+    if (outputs.valResM) outputs.valResM.textContent = formatFixed(calc.moment / 1e6, 2);
+    if (outputs.valResPhiM) outputs.valResPhiM.textContent = hasMoment ? formatAngle(calc.momentAngle) : '—';
+    if (outputs.valResMx) outputs.valResMx.textContent = formatFixed(calc.momentX / 1e6, 2);
+    if (outputs.valResMy) outputs.valResMy.textContent = formatFixed(calc.momentY / 1e6, 2);
 
     // 8. Uygulanan Moment (Dış Merkezlik Modu İçin)
     const extM = parseFloat(inputs.tbMoment.value) || 0;
@@ -3646,6 +3755,22 @@ function updateOutputs() {
 
     updateShapesList();
     updateForcesList();
+    updateCanvasSummary();
+}
+
+// Tuvalin ekran okuyucu için metin karşılığı: çizimde görünen sonuçların özeti (aria-label)
+function updateCanvasSummary() {
+    let text;
+    if (calc.overlap) text = t('statusOverlap').replace('%s', t('toolSubtract'));
+    else if (!(calc.area > 0)) text = t('errorNoSection');
+    else {
+        const parts = [`A = ${formatNumber(calc.area)} mm²`, `N = ${formatFixed(calc.totalForce / 1000, 2)} kN`,
+            `M = ${formatFixed(calc.moment / 1e6, 2)} kNm`, `σmax = ${formatFixed(calc.sigmaMax, 2)} MPa`, `σmin = ${formatFixed(calc.sigmaMin, 2)} MPa`];
+        if (calc.moment > MIN_MOMENT) parts.push(`${t('showNeutralAxis')}: φ = ${formatFixed(calc.neutralPhi, 1)}°`);
+        if (calc.separate) parts.push(t('statusSeparate'));
+        text = parts.join('; ');
+    }
+    canvas.setAttribute('aria-label', `${t('sectionDrawing')}. ${text}`);
 }
 
 function formatNumber(num) {
@@ -5460,7 +5585,7 @@ function getNeutralAxisAnchor() {
 
 function drawNeutralAxis() {
     if (rectangles.length === 0 && circles.length === 0) return;
-    if (Math.abs(calc.moment) < 1e-6) return;
+    if (calc.moment <= MIN_MOMENT) return;
 
     const phiRad = calc.neutralPhi * DEG2RAD; 
     const p0 = getNeutralAxisAnchor();
@@ -5501,9 +5626,9 @@ function drawNeutralAxis() {
     ctx.setLineDash([]);
 
     // Etiket
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = getCanvasColors().textColor;
     ctx.font = '11px sans-serif';
-    ctx.fillText('T.E.', p1.x + 5, p1.y - 5);
+    ctx.fillText(t('neutralAxisAbbr'), p1.x + 5, p1.y - 5);
 }
 
 /// === GERİLME HARİTASI ===
@@ -5947,7 +6072,7 @@ function drawStressDistribution() {
     const gradLen = Math.sqrt(Gx * Gx + Gy * Gy);
     
     let teDirX, teDirY, normX, normY, distMin, distMax;
-    const uniform = Math.abs(calc.moment) < 1e-6 || gradLen < 1e-15;
+    const uniform = calc.moment <= MIN_MOMENT || gradLen < 1e-15;
 
     if (uniform) {
         // Üniform gerilme durumu (Gradyan sıfır, T.E. sonsuzda)
@@ -6893,7 +7018,7 @@ async function exportToSVG() {
         try { ctx = canvas.getContext('2d'); } catch(e){} 
         
         if (err.name !== 'AbortError') {
-            alert('SVG kaydetme sırasında bir hata oluştu: ' + err.message);
+            alert(t('svgExportError') + ' ' + err.message);
         }
     }
 }

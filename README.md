@@ -64,9 +64,11 @@ The cross-section is constructed interactively on a grid canvas. Each primitive 
 
 The **Subtract** button (red while active) switches these four tools from adding material to cutting a hole. A hole may lie inside a solid, extend past its edge, or span several solids; it is a separate element that can be moved or deleted in **Edit** mode.
 
-Solids must not overlap. If they do, the overlap is hatched in red, the results show a dash instead of a number, and the status line explains what to do.
+Solids must not overlap. If they do, the overlap is hatched in red, the results show a dash instead of a number, and the status line explains what to do. Parts that do not touch each other, or a section cut in two by a hole, are still computed, but the status line warns that the result assumes a single rigid section.
 
 Placed elements can be repositioned via the **Edit** mode, and solids can also be resized. The canvas supports **zoom**, **pan**, and **fit-to-screen** operations. Drawing works with a mouse, pen or finger: one finger draws, two fingers zoom and pan, and a point load is placed where the finger is lifted. Project state (all sections and applied loads) can be saved to and loaded from a JSON file.
+
+Every change to the sections, forces and external moment can be undone and redone with the two buttons above the canvas or with **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). A drag counts as one step.
 
 ### Computed Section Properties
 
@@ -83,13 +85,10 @@ Upon modification of the cross-section, the following quantities are computed an
 - I<sub>1</sub>, I<sub>2</sub> — principal second moments of area
 - φ — inclination of the principal axes with respect to the centroidal axes
 
-**Extreme Fibre Distances**
-- e<sub>xL</sub>, e<sub>xR</sub> — distances from the centroid to the left and right extreme fibres along the x-axis
-- e<sub>yT</sub>, e<sub>yB</sub> — distances from the centroid to the top and bottom extreme fibres along the y-axis
+These three values are listed in the results panel while **Principal Axes** is switched on.
 
-**Axis Transformation**
-- I<sub>x'</sub>, I<sub>y'</sub>, I<sub>x'y'</sub> — moments of inertia on an axis system rotated by an arbitrary angle φ
-- Interactive **Mohr's circle** construction for moment-of-inertia transformation
+**Extreme Fibre Distances**
+- Distances from the centroid to the left, right, top and bottom extreme fibres, shown by the dimension lines on the canvas
 
 ### Eccentric Loading Analysis
 
@@ -122,6 +121,7 @@ Upon specification of the loads, the following quantities are computed:
 **Neutral Axis**
 - φ<sub>n</sub> — inclination of the neutral axis
 - x<sub>t</sub>, y<sub>t</sub> — intercepts of the neutral axis with the centroidal x and y axes, signed in the canvas axes (x positive to the left, y positive downwards, as the axis arrows show)
+- A dash is shown for φ<sub>M</sub>, φ<sub>n</sub>, x<sub>t</sub> and y<sub>t</sub> when there is no bending moment; ∞ means the neutral axis is parallel to that axis
 
 **Normal Stress**
 - σ<sub>max</sub> — maximum normal (tensile) stress
@@ -140,7 +140,7 @@ The main canvas renders the following overlays simultaneously, each toggleable i
 | **Stress Distribution** | Linear normal stress diagram beside the section, with the extreme points T1 (largest stress) and T2 (smallest stress); for a centric load (no bending moment) a uniform diagram without a neutral axis |
 | **Force / Moment Vector** | Graphical representation of applied forces and the equivalent moment |
 | **Moment Components** | Decomposition of M into M<sub>x</sub> and M<sub>y</sub> |
-| **Dimension Lines** | Overall section dimensions |
+| **Dimension Lines** | Overall section dimensions and extreme fibre distances from the centroid |
 | **Element Boundaries** | Individual primitive outlines |
 | **Element Centroids** | Centroid markers for each primitive |
 | **Geometric Centroid** | Centroid of the composite section |
@@ -166,7 +166,8 @@ An interactive three-dimensional view renders the cross-section extruded along t
 ### Interface Options
 
 - **Three display themes** — Light, Dark, and **Blueprint** (technical-drawing style)
-- **Responsive layout** — Adjustable split between the drawing canvas and the 3D panel via a draggable resizer. On narrow screens (below 860 px, e.g. phones) the panels stack: the drawing canvas comes first, followed by the settings and the results; with the 3D view open the canvas and the 3D panel stack as well
+- **Responsive layout** — Adjustable split between the drawing canvas and the 3D panel via a draggable resizer. On narrow screens (below 860 px, e.g. phones) the panels stack: the drawing canvas comes first, followed by the settings and the results; with the 3D view open the canvas and the 3D panel stack as well. The drawing toolbar then runs horizontally above the drawing
+- **Accessibility** — Every control has a name for screen readers, and the drawing carries a short text summary of the results (area, N, M, extreme stresses, neutral axis)
 - **Remembered language** — The selected language is stored (key `selectedLanguage`, shared by the vetin applications) and restored on the next visit; the theme is remembered as well, and while no theme has been chosen the operating system's light/dark preference is followed
 - **App switcher** — A 3×3 grid button beside the logo opens a menu linking to the other vetin applications
 - **Startup screen** — On launch, choose between a new model, opening a project file, or one of seven ready-made examples (can be disabled with *Don't show again*)
@@ -287,7 +288,7 @@ node tests/run.js            # all tests
 node tests/run.js notch      # tests whose name contains "notch"
 ```
 
-Besides the ready-made examples, the suite checks the closed-form section properties against a fine numerical integration of the application's own shape definition (including all half and quarter circle orientations), the extreme stresses of sections with holes against a fine scan of the remaining material, the neutral-axis intercepts against the kern-radius relation, touch drawing, the service worker's cache clean-up (it must delete only this application's old caches), language persistence, the narrow-screen layout rules, and the repository links. The tests that need PolyBool (voids that extend past a solid, span several solids or intersect each other; thin solid overlaps) use the copy in the sibling `bending` project when it is present and are skipped otherwise.
+Besides the ready-made examples, the suite checks the closed-form section properties against a fine numerical integration of the application's own shape definition (including all half and quarter circle orientations), the extreme stresses of sections with holes against a fine scan of the remaining material, the neutral-axis intercepts against the kern-radius relation, touch drawing, undo and redo, the warning for parts that do not touch, the completeness of the translations, the service worker's cache clean-up (it must delete only this application's old caches), language persistence, the narrow-screen layout rules, and the repository links. The tests that need PolyBool (voids that extend past a solid, span several solids or intersect each other; thin solid overlaps) use the copy in the sibling `bending` project when it is present and are skipped otherwise.
 
 It loads every ready-made example through the same path as opening a project file and compares the results with independently derived values.
 
@@ -302,7 +303,7 @@ On browsers supporting the PWA specification (Chromium-based browsers, Firefox, 
 0. **Start** — On the startup screen, pick a ready-made example to explore a worked case, open a saved project, or start a new model.
 1. **Draw the cross-section** — Select a drawing tool from the toolbar and click-drag on the canvas to add rectangular or circular primitives. Turn on **Subtract** to create openings with the same tools.
 2. **Edit elements** — Switch to **Edit** mode to reposition or resize individual elements by dragging their handles.
-3. **Read the section properties** — The area (A), centroidal moments of inertia (I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub>), principal moments (I<sub>1</sub>, I<sub>2</sub>, φ), and extreme fibre distances (e<sub>xL</sub>, e<sub>xR</sub>, e<sub>yT</sub>, e<sub>yB</sub>) are updated immediately in the right panel.
+3. **Read the section properties** — The area (A), centroidal moments of inertia (I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub>), principal moments (I<sub>1</sub>, I<sub>2</sub>, φ, with **Principal Axes** on) are updated immediately in the right panel; the extreme fibre distances appear on the canvas dimension lines.
 4. **Apply eccentric loads** — Select the **Point Load** tool and click on the section to place one or more point forces P at their application points. Optionally, enter an additional external central moment M and its inclination φ<sub>M</sub>.
 5. **Read the load resultants** — The total axial force (N) and the equivalent bending moment components (M<sub>x</sub>, M<sub>y</sub>) at the centroid are displayed in the results panel.
 6. **Read the stress results** — The neutral axis orientation (φ<sub>n</sub>) and the extreme stresses (σ<sub>max</sub>, σ<sub>min</sub>) are displayed in the results panel.
