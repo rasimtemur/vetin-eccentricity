@@ -2,6 +2,7 @@
 
 const translations = {
     tr: {
+        statusOverlap: "Parçalar üst üste biniyor (kırmızı bölge). Ayırın; boşluk açmak için “%s” aracını kullanın.",
         snapLoadsToGrid: "Kuvveti ızgaraya yapıştır", loadCoordsHint: "Kuvvetin uygulama noktası: G ağırlık merkezinden geçen x, y eksenlerine göre koordinatlar (tuvaldeki eksen yönleri)",
         showStressMap: "Gerilme Haritası", stressScale: "Renk Ölçeği", stressScaleAuto: "Otomatik", stressScaleFixed: "Sabit", stressRefLimit: "Üst sınır", stressGamma: "Renk dağılımı",
         showDeformed: "Şekil Değiştirme", deformScale: "Büyütme",
@@ -130,6 +131,7 @@ const translations = {
     },
 
     en: {
+        statusOverlap: "Parts overlap (red area). Separate them; for a hole, use “%s”.",
         snapLoadsToGrid: "Snap loads to grid", loadCoordsHint: "Point of application relative to the centroidal x, y axes through G (axis directions as on the canvas)",
         showStressMap: "Stress Map", stressScale: "Color Scale", stressScaleAuto: "Automatic", stressScaleFixed: "Fixed", stressRefLimit: "Upper limit", stressGamma: "Color spread",
         showDeformed: "Deformation", deformScale: "Magnification",
@@ -257,6 +259,7 @@ const translations = {
         moreLangsBtn: "More Languages"
     },
     de: {
+        statusOverlap: "Teile überlappen sich (roter Bereich). Trennen Sie sie; für eine Öffnung „%s“ verwenden.",
         snapLoadsToGrid: "Lasten am Raster einrasten", loadCoordsHint: "Angriffspunkt bezogen auf die Schwerachsen x, y durch G (Achsrichtungen wie auf der Zeichenfläche)",
         showStressMap: "Spannungskarte", stressScale: "Farbskala", stressScaleAuto: "Automatisch", stressScaleFixed: "Fest", stressRefLimit: "Obergrenze", stressGamma: "Farbverteilung",
         showDeformed: "Verformung", deformScale: "Überhöhung",
@@ -384,6 +387,7 @@ const translations = {
         moreLangsBtn: "Mehr Sprachen"
     },
     zh: {
+        statusOverlap: "部件重叠（红色区域）。请将其分开；如需开孔，请使用“%s”。",
         snapLoadsToGrid: "荷载吸附到网格", loadCoordsHint: "作用点相对于通过形心 G 的 x、y 轴的坐标（轴方向与画布一致）",
         showStressMap: "应力云图", stressScale: "色彩标度", stressScaleAuto: "自动", stressScaleFixed: "固定", stressRefLimit: "上限", stressGamma: "色彩分布",
         showDeformed: "变形", deformScale: "放大系数",
@@ -512,6 +516,7 @@ const translations = {
     },
 
     es: {
+        statusOverlap: "Las piezas se superponen (zona roja). Sepárelas; para un hueco use «%s».",
         snapLoadsToGrid: "Ajustar cargas a la cuadrícula", loadCoordsHint: "Punto de aplicación respecto a los ejes centroidales x, y que pasan por G (direcciones como en el lienzo)",
         showStressMap: "Mapa de Tensiones", stressScale: "Escala de Color", stressScaleAuto: "Automático", stressScaleFixed: "Fijo", stressRefLimit: "Límite superior", stressGamma: "Distribución de color",
         showDeformed: "Deformación", deformScale: "Amplificación",
@@ -566,6 +571,7 @@ const translations = {
     },
 
     it: {
+        statusOverlap: "Le parti si sovrappongono (zona rossa). Separarle; per un foro usare «%s».",
         snapLoadsToGrid: "Aggancia i carichi alla griglia", loadCoordsHint: "Punto di applicazione rispetto agli assi baricentrici x, y passanti per G (direzioni come sulla tela)",
         showStressMap: "Mappa delle Tensioni", stressScale: "Scala Colori", stressScaleAuto: "Automatico", stressScaleFixed: "Fisso", stressRefLimit: "Limite superiore", stressGamma: "Distribuzione colore",
         showDeformed: "Deformazione", deformScale: "Amplificazione",
@@ -620,6 +626,7 @@ const translations = {
     },
 
     pt: {
+        statusOverlap: "As peças se sobrepõem (área vermelha). Separe-as; para um furo, use “%s”.",
         snapLoadsToGrid: "Ajustar cargas à grade", loadCoordsHint: "Ponto de aplicação em relação aos eixos centroidais x, y que passam por G (direções como na tela)",
         showStressMap: "Mapa de Tensões", stressScale: "Escala de Cor", stressScaleAuto: "Automático", stressScaleFixed: "Fixo", stressRefLimit: "Limite superior", stressGamma: "Distribuição de cor",
         showDeformed: "Deformação", deformScale: "Amplificação",
@@ -674,6 +681,7 @@ const translations = {
     },
 
     fr: {
+        statusOverlap: "Les éléments se chevauchent (zone rouge). Séparez-les ; pour un trou, utilisez « %s ».",
         snapLoadsToGrid: "Aimanter les charges à la grille", loadCoordsHint: "Point d'application par rapport aux axes centraux x, y passant par G (directions comme sur le canevas)",
         showStressMap: "Carte des Contraintes", stressScale: "Échelle de Couleur", stressScaleAuto: "Automatique", stressScaleFixed: "Fixe", stressRefLimit: "Limite supérieure", stressGamma: "Répartition des couleurs",
         showDeformed: "Déformation", deformScale: "Amplification",
@@ -728,6 +736,7 @@ const translations = {
     },
 
     ru: {
+        statusOverlap: "Части перекрываются (красная область). Раздвиньте их; для отверстия используйте «%s».",
         snapLoadsToGrid: "Привязка нагрузок к сетке", loadCoordsHint: "Точка приложения относительно центральных осей x, y через G (направления осей как на холсте)",
         showStressMap: "Карта напряжений", stressScale: "Цветовая шкала", stressScaleAuto: "Автоматически", stressScaleFixed: "Фиксированная", stressRefLimit: "Верхний предел", stressGamma: "Распределение цвета",
         showDeformed: "Деформация", deformScale: "Увеличение",
@@ -782,6 +791,7 @@ const translations = {
     },
 
     ar: {
+        statusOverlap: "الأجزاء متداخلة (المنطقة الحمراء). افصل بينها؛ ولعمل فتحة استخدم «%s».",
         snapLoadsToGrid: "محاذاة الأحمال مع الشبكة", loadCoordsHint: "نقطة التأثير بالنسبة إلى المحورين المركزيين x و y المارين بـ G (اتجاهات المحاور كما في اللوحة)",
         showStressMap: "خريطة الإجهاد", stressScale: "مقياس الألوان", stressScaleAuto: "تلقائي", stressScaleFixed: "ثابت", stressRefLimit: "الحد الأعلى", stressGamma: "توزيع الألوان",
         showDeformed: "التشوه", deformScale: "التكبير",
@@ -836,6 +846,7 @@ const translations = {
     },
 
     ja: {
+        statusOverlap: "部品が重なっています（赤い領域）。離してください。穴をあけるには「%s」を使います。",
         snapLoadsToGrid: "荷重をグリッドにスナップ", loadCoordsHint: "図心 G を通る x、y 軸に対する作用点の座標（軸の向きはキャンバスと同じ）",
         showStressMap: "応力コンター図", stressScale: "カラースケール", stressScaleAuto: "自動", stressScaleFixed: "固定", stressRefLimit: "上限値", stressGamma: "色の分布",
         showDeformed: "変形", deformScale: "拡大率",
@@ -890,6 +901,7 @@ const translations = {
     },
 
     ko: {
+        statusOverlap: "부재가 겹칩니다(빨간 영역). 서로 떼어 놓으세요. 구멍은 ‘%s’ 도구를 사용하세요.",
         snapLoadsToGrid: "하중을 격자에 맞춤", loadCoordsHint: "도심 G를 지나는 x, y 축에 대한 작용점 좌표 (축 방향은 캔버스와 동일)",
         showStressMap: "응력 컨투어", stressScale: "색상 스케일", stressScaleAuto: "자동", stressScaleFixed: "고정", stressRefLimit: "상한값", stressGamma: "색 분포",
         showDeformed: "변형", deformScale: "확대 배율",
@@ -944,6 +956,7 @@ const translations = {
     },
 
     fa: {
+        statusOverlap: "قطعه‌ها روی هم افتاده‌اند (ناحیهٔ قرمز). آن‌ها را جدا کنید؛ برای سوراخ از «%s» استفاده کنید.",
         snapLoadsToGrid: "چسباندن بارها به شبکه", loadCoordsHint: "نقطهٔ اثر نسبت به محورهای مرکزی x و y گذرنده از G (جهت محورها مانند بوم)",
         showStressMap: "نقشه تنش", stressScale: "مقیاس رنگ", stressScaleAuto: "خودکار", stressScaleFixed: "ثابت", stressRefLimit: "حد بالا", stressGamma: "توزیع رنگ",
         showDeformed: "تغییر شکل", deformScale: "بزرگ‌نمایی",
@@ -998,6 +1011,7 @@ const translations = {
     },
 
     hi: {
+        statusOverlap: "भाग एक-दूसरे पर चढ़े हैं (लाल क्षेत्र)। उन्हें अलग करें; छेद के लिए “%s” का उपयोग करें।",
         snapLoadsToGrid: "भार को ग्रिड पर स्नैप करें", loadCoordsHint: "G से होकर जाने वाले केंद्रकीय x, y अक्षों के सापेक्ष अनुप्रयोग बिंदु (अक्ष दिशाएँ कैनवास जैसी)",
         showStressMap: "प्रतिबल मानचित्र", stressScale: "रंग पैमाना", stressScaleAuto: "स्वचालित", stressScaleFixed: "स्थिर", stressRefLimit: "ऊपरी सीमा", stressGamma: "रंग वितरण",
         showDeformed: "विरूपण", deformScale: "आवर्धन",
@@ -1052,6 +1066,7 @@ const translations = {
     },
 
     bn: {
+        statusOverlap: "অংশগুলো একে অপরের উপর পড়েছে (লাল অঞ্চল)। আলাদা করুন; ছিদ্রের জন্য “%s” ব্যবহার করুন।",
         snapLoadsToGrid: "ভার গ্রিডে স্ন্যাপ করুন", loadCoordsHint: "G দিয়ে যাওয়া কেন্দ্রীয় x, y অক্ষের সাপেক্ষে প্রয়োগ বিন্দু (অক্ষের দিক ক্যানভাসের মতো)",
         showStressMap: "পীড়ন মানচিত্র", stressScale: "রঙ স্কেল", stressScaleAuto: "স্বয়ংক্রিয়", stressScaleFixed: "স্থির", stressRefLimit: "ঊর্ধ্বসীমা", stressGamma: "রঙ বণ্টন",
         showDeformed: "বিকৃতি", deformScale: "বিবর্ধন",
@@ -1106,6 +1121,7 @@ const translations = {
     },
 
     he: {
+        statusOverlap: "החלקים חופפים (אזור אדום). הפרידו ביניהם; ליצירת חור השתמשו ב-“%s”.",
         snapLoadsToGrid: "הצמדת עומסים לרשת", loadCoordsHint: "נקודת הפעלה ביחס לצירים המרכזיים x, y העוברים דרך G (כיווני הצירים כמו בקנבס)",
         showStressMap: "מפת מאמצים", stressScale: "סולם צבעים", stressScaleAuto: "אוטומטי", stressScaleFixed: "קבוע", stressRefLimit: "גבול עליון", stressGamma: "פיזור צבע",
         showDeformed: "עיוות", deformScale: "הגדלה",
@@ -1160,6 +1176,7 @@ const translations = {
     },
 
     ur: {
+        statusOverlap: "حصے ایک دوسرے پر آ رہے ہیں (سرخ علاقہ)۔ انہیں الگ کریں؛ سوراخ کے لیے “%s” استعمال کریں۔",
         snapLoadsToGrid: "بوجھ کو گرڈ سے جوڑیں", loadCoordsHint: "G سے گزرنے والے مرکزی محور x، y کے لحاظ سے نقطۂ اطلاق (محوروں کی سمتیں کینوس کی طرح)",
         showStressMap: "دباؤ کا نقشہ", stressScale: "رنگ پیمانہ", stressScaleAuto: "خودکار", stressScaleFixed: "مقررہ", stressRefLimit: "بالائی حد", stressGamma: "رنگ کی تقسیم",
         showDeformed: "تشکیلِ تبدیلی", deformScale: "بڑھوتری",
@@ -1214,6 +1231,7 @@ const translations = {
     },
 
     el: {
+        statusOverlap: "Τα τμήματα επικαλύπτονται (κόκκινη περιοχή). Χωρίστε τα· για οπή χρησιμοποιήστε «%s».",
         snapLoadsToGrid: "Προσκόλληση φορτίων στο πλέγμα", loadCoordsHint: "Σημείο εφαρμογής ως προς τους κεντροβαρικούς άξονες x, y μέσω του G (κατευθύνσεις όπως στον καμβά)",
         showStressMap: "Χάρτης τάσεων", stressScale: "Χρωματική κλίμακα", stressScaleAuto: "Αυτόματο", stressScaleFixed: "Σταθερό", stressRefLimit: "Άνω όριο", stressGamma: "Κατανομή χρώματος",
         showDeformed: "Παραμόρφωση", deformScale: "Μεγέθυνση",
@@ -1268,6 +1286,7 @@ const translations = {
     },
 
     ro: {
+        statusOverlap: "Piesele se suprapun (zona roșie). Separați-le; pentru un gol folosiți „%s”.",
         snapLoadsToGrid: "Fixează sarcinile pe grilă", loadCoordsHint: "Punctul de aplicare față de axele centrale x, y prin G (direcțiile ca pe planșă)",
         showStressMap: "Hartă tensiuni", stressScale: "Scară de culori", stressScaleAuto: "Automat", stressScaleFixed: "Fix", stressRefLimit: "Limită superioară", stressGamma: "Distribuție culori",
         showDeformed: "Deformare", deformScale: "Amplificare",
@@ -1322,6 +1341,7 @@ const translations = {
     },
 
     bg: {
+        statusOverlap: "Частите се припокриват (червената област). Разделете ги; за отвор използвайте „%s“.",
         snapLoadsToGrid: "Прилепване на товарите към мрежата", loadCoordsHint: "Точка на приложение спрямо централните оси x, y през G (посоки като на платното)",
         showStressMap: "Карта на напреженията", stressScale: "Цветова скала", stressScaleAuto: "Автоматично", stressScaleFixed: "Фиксирано", stressRefLimit: "Горна граница", stressGamma: "Разпределение на цвета",
         showDeformed: "Деформация", deformScale: "Увеличение",
@@ -1376,6 +1396,7 @@ const translations = {
     },
 
     sl: {
+        statusOverlap: "Deli se prekrivajo (rdeče območje). Ločite jih; za odprtino uporabite »%s«.",
         snapLoadsToGrid: "Pripni obtežbe na mrežo", loadCoordsHint: "Prijemališče glede na težiščni osi x, y skozi G (smeri kot na platnu)",
         showStressMap: "Karta napetosti", stressScale: "Barvna lestvica", stressScaleAuto: "Samodejno", stressScaleFixed: "Fiksno", stressRefLimit: "Zgornja meja", stressGamma: "Porazdelitev barv",
         showDeformed: "Deformacija", deformScale: "Povečava",
@@ -1430,6 +1451,7 @@ const translations = {
     },
 
     sq: {
+        statusOverlap: "Pjesët mbivendosen (zona e kuqe). Ndajini; për një vrimë përdorni “%s”.",
         snapLoadsToGrid: "Ngjit ngarkesat në rrjetë", loadCoordsHint: "Pika e veprimit në lidhje me boshtet qendrore x, y që kalojnë nga G (drejtimet si në kanavacë)",
         showStressMap: "Harta e tensionit", stressScale: "Shkalla e ngjyrave", stressScaleAuto: "Automatik", stressScaleFixed: "Fiks", stressRefLimit: "Kufiri i sipërm", stressGamma: "Shpërndarja e ngjyrave",
         showDeformed: "Deformimi", deformScale: "Zmadhimi",
@@ -1484,6 +1506,7 @@ const translations = {
     },
 
     hy: {
+        statusOverlap: "Մասերը համընկնում են (կարմիր տիրույթ)։ Առանձնացրեք դրանք. անցքի համար օգտագործեք «%s»։",
         snapLoadsToGrid: "Կցել բեռները ցանցին", loadCoordsHint: "Կիրառման կետը G-ով անցնող x, y կենտրոնական առանցքների նկատմամբ (ուղղությունները՝ ինչպես կտավի վրա)",
         showStressMap: "Larvacutyun k'artez", stressScale: "Guynayin sanduyc", stressScaleAuto: "Avtomat", stressScaleFixed: "Kayun", stressRefLimit: "Verin sahman", stressGamma: "Guyni bašxum",
         showDeformed: "Դեֆորմացիա", deformScale: "Խոշորացում",
@@ -1538,6 +1561,7 @@ const translations = {
     },
 
     ka: {
+        statusOverlap: "ნაწილები ერთმანეთს ფარავს (წითელი არე). დააშორეთ ისინი; ხვრელისთვის გამოიყენეთ „%s“.",
         snapLoadsToGrid: "დატვირთვების ბადეზე მიმაგრება", loadCoordsHint: "მოდების წერტილი G-ზე გამავალი ცენტრალური x, y ღერძების მიმართ (მიმართულებები ტილოს მსგავსად)",
         showStressMap: "დაძაბულობის რუკა", stressScale: "ფერთა სკალა", stressScaleAuto: "ავტომატური", stressScaleFixed: "ფიქსირებული", stressRefLimit: "ზედა ზღვარი", stressGamma: "ფერის განაწილება",
         showDeformed: "დეფორმაცია", deformScale: "გადიდება",
@@ -1592,6 +1616,7 @@ const translations = {
     },
 
     ne: {
+        statusOverlap: "भागहरू एकअर्कामाथि खप्टिएका छन् (रातो क्षेत्र)। तिनलाई छुट्याउनुहोस्; प्वालका लागि “%s” प्रयोग गर्नुहोस्।",
         snapLoadsToGrid: "भारलाई ग्रिडमा स्न्याप गर्नुहोस्", loadCoordsHint: "G बाट जाने केन्द्रीय x, y अक्षको सापेक्ष प्रयोग बिन्दु (अक्ष दिशा क्यानभास जस्तै)",
         showStressMap: "तनाव नक्सा", stressScale: "रङ मापक", stressScaleAuto: "स्वचालित", stressScaleFixed: "स्थिर", stressRefLimit: "माथिल्लो सीमा", stressGamma: "रङ वितरण",
         showDeformed: "विरूपण", deformScale: "आवर्धन",
@@ -1646,6 +1671,7 @@ const translations = {
     },
 
     id: {
+        statusOverlap: "Bagian saling tumpang tindih (area merah). Pisahkan; untuk lubang gunakan “%s”.",
         snapLoadsToGrid: "Tempelkan beban ke kisi", loadCoordsHint: "Titik tangkap terhadap sumbu titik berat x, y melalui G (arah sumbu seperti pada kanvas)",
         showStressMap: "Peta Tegangan", stressScale: "Skala Warna", stressScaleAuto: "Otomatis", stressScaleFixed: "Tetap", stressRefLimit: "Batas atas", stressGamma: "Sebaran warna",
         showDeformed: "Deformasi", deformScale: "Pembesaran",
@@ -1700,6 +1726,7 @@ const translations = {
     },
 
     tl: {
+        statusOverlap: "Nagkakapatong ang mga bahagi (pulang lugar). Paghiwalayin ang mga ito; para sa butas, gamitin ang “%s”.",
         snapLoadsToGrid: "I-snap ang mga karga sa grid", loadCoordsHint: "Punto ng aplikasyon kaugnay ng mga sentroidal na aksis x, y na dumaraan sa G (direksyon gaya ng sa canvas)",
         showStressMap: "Mapa ng Stress", stressScale: "Sukat ng Kulay", stressScaleAuto: "Awtomatiko", stressScaleFixed: "Nakapirmi", stressRefLimit: "Itaas na hangganan", stressGamma: "Pagkalat ng kulay",
         showDeformed: "Deformasyon", deformScale: "Pagpapalaki",
@@ -1754,6 +1781,7 @@ const translations = {
     },
 
     my: {
+        statusOverlap: "အစိတ်အပိုင်းများ ထပ်နေသည် (အနီရောင်ဧရိယာ)။ ခွဲထားပါ။ အပေါက်အတွက် “%s” ကို သုံးပါ။",
         snapLoadsToGrid: "ဝန်များကို ဇယားကွက်သို့ ကပ်ရန်", loadCoordsHint: "G ကိုဖြတ်သော ဗဟို x, y ဝင်ရိုးများနှင့် နှိုင်းယှဉ်သော သက်ရောက်မှတ် (ဝင်ရိုးလမ်းကြောင်း ကင်းဗတ်စ်အတိုင်း)",
         showStressMap: "ဖိအား မြေပုံ", stressScale: "အရောင် စကေး", stressScaleAuto: "အလိုအလျောက်", stressScaleFixed: "တည်ငြိမ်", stressRefLimit: "အထက်ကန့်သတ်", stressGamma: "အရောင် ဖြန့်ဖြူးမှု",
         showDeformed: "ပုံပျက်ခြင်း", deformScale: "ချဲ့ကားမှု",
@@ -1808,6 +1836,7 @@ const translations = {
     },
 
     th: {
+        statusOverlap: "ชิ้นส่วนซ้อนทับกัน (บริเวณสีแดง) โปรดแยกออกจากกัน หากต้องการเจาะช่องให้ใช้ “%s”",
         snapLoadsToGrid: "สแนปแรงเข้ากับกริด", loadCoordsHint: "จุดกระทำเทียบกับแกน x, y ที่ผ่านจุดเซนทรอยด์ G (ทิศทางแกนตามผืนผ้าใบ)",
         showStressMap: "แผนที่ความเค้น", stressScale: "มาตราส่วนสี", stressScaleAuto: "อัตโนมัติ", stressScaleFixed: "คงที่", stressRefLimit: "ขีดจำกัดบน", stressGamma: "การกระจายสี",
         showDeformed: "การเปลี่ยนรูป", deformScale: "อัตราขยาย",
@@ -1862,6 +1891,7 @@ const translations = {
     },
 
     uz: {
+        statusOverlap: "Qismlar ustma-ust tushgan (qizil soha). Ularni ajrating; teshik uchun “%s” dan foydalaning.",
         snapLoadsToGrid: "Yuklarni to‘rga yopishtirish", loadCoordsHint: "Ta’sir nuqtasi G orqali o‘tuvchi markaziy x, y o‘qlarga nisbatan (o‘q yo‘nalishlari kanvasdagidek)",
         showStressMap: "Kuchlanish Xaritasi", stressScale: "Rang Shkalasi", stressScaleAuto: "Avtomatik", stressScaleFixed: "Qatʼiy", stressRefLimit: "Yuqori chegara", stressGamma: "Rang taqsimoti",
         showDeformed: "Deformatsiya", deformScale: "Kattalashtirish",
@@ -1916,6 +1946,7 @@ const translations = {
     },
 
     dz: {
+        statusOverlap: "ཆ་ཤས་ཚུ་ གཅིག་ཁར་གཅིག་ བརྩེགས་ནུག (ས་ཁོངས་དམརཔོ)། སོ་སོར་བཟོ། དོང་གི་དོན་ལུ་ “%s” ལག་ལེན་འཐབ།",
         snapLoadsToGrid: "ཁུར་ཚུ་ གིརིཌ་ལུ་ སྦྱར།", loadCoordsHint: "G བརྒྱུད་དེ་འགྱོ་མི་ x, y ཤུར་ཐིག་ལུ་ གཞི་བཞག་པའི་ བཀོལ་ས། (ཤུར་ཐིག་གི་ཁ་ཕྱོགས་ ཀེན་བཱསི་བཟུམ།)",
         showStressMap: "ཐེབས་ཤུགས་ས་ཁྲ།", stressScale: "ཚོས་གཞིའི་ཚད།", stressScaleAuto: "རང་འགུལ།", stressScaleFixed: "བརྟན་པོ།", stressRefLimit: "གོང་མཐའ།", stressGamma: "ཚོས་གཞིའི་ཁྱབ།",
         showDeformed: "དབྱིབས་འགྱུར།", deformScale: "སྦོམ་བཟོ།",
@@ -1970,6 +2001,7 @@ const translations = {
     },
 
     tg: {
+        statusOverlap: "Қисмҳо болои ҳам меоянд (минтақаи сурх). Онҳоро ҷудо кунед; барои сӯрохӣ «%s»-ро истифода баред.",
         snapLoadsToGrid: "Часпонидани борҳо ба тӯр", loadCoordsHint: "Нуқтаи татбиқ нисбат ба меҳварҳои марказии x, y аз G (самтҳо мисли дар канва)",
         showStressMap: "Харитаи Кашиш", stressScale: "Миқёси ранг", stressScaleAuto: "Худкор", stressScaleFixed: "Собит", stressRefLimit: "Ҳадди болоӣ", stressGamma: "Тақсимоти ранг",
         showDeformed: "Деформатсия", deformScale: "Калоншавӣ",
@@ -2024,6 +2056,7 @@ const translations = {
     },
 
     ky: {
+        statusOverlap: "Бөлүктөр бири-бирине кабатталган (кызыл аймак). Аларды ажыратыңыз; тешик үчүн «%s» колдонуңуз.",
         snapLoadsToGrid: "Жүктөрдү торчого жабыштыруу", loadCoordsHint: "G аркылуу өткөн борбордук x, y окторуна карата таасир чекити (октордун багыты полотнодогудай)",
         showStressMap: "Кернөө Картасы", stressScale: "Түс шкаласы", stressScaleAuto: "Автоматтык", stressScaleFixed: "Туруктуу", stressRefLimit: "Жогорку чек", stressGamma: "Түс бөлүштүрүү",
         showDeformed: "Деформация", deformScale: "Чоңойтуу",

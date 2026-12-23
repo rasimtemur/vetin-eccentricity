@@ -62,7 +62,11 @@ The cross-section is constructed interactively on a grid canvas. Each primitive 
 | **Half Circle** | Add or subtract a semicircular region |
 | **Quarter Circle** | Add or subtract a quarter-circular region |
 
-Placed elements can be repositioned and resized via the **Edit** mode. The canvas supports **zoom**, **pan**, and **fit-to-screen** operations. Project state (all sections and applied loads) can be saved to and loaded from a JSON file.
+The **Subtract** button (red while active) switches these four tools from adding material to cutting a hole. A hole may lie inside a solid, extend past its edge, or span several solids; it is a separate element that can be moved or deleted in **Edit** mode.
+
+Solids must not overlap. If they do, the overlap is hatched in red, the results show a dash instead of a number, and the status line explains what to do.
+
+Placed elements can be repositioned via the **Edit** mode, and solids can also be resized. The canvas supports **zoom**, **pan**, and **fit-to-screen** operations. Drawing works with a mouse, pen or finger: one finger draws, two fingers zoom and pan, and a point load is placed where the finger is lifted. Project state (all sections and applied loads) can be saved to and loaded from a JSON file.
 
 ### Computed Section Properties
 
@@ -89,7 +93,7 @@ Upon modification of the cross-section, the following quantities are computed an
 
 ### Eccentric Loading Analysis
 
-The user specifies one or more point forces (P) applied at arbitrary locations on the cross-section. While a force is being placed or moved, its coordinates relative to the centroid G are shown next to the cursor, and every force in the results panel lists them as well (in the canvas axes: x positive to the left, y positive downwards, like x<sub>t</sub> and y<sub>t</sub>). By default a force snaps to the grid intersections; with **Snap loads to grid** switched off (left panel) it can be placed or moved freely (rounded to 0.1 mm). Holding Shift while moving a force locks it to a horizontal or vertical move. Each force is eccentric with respect to the centroid, generating both an axial resultant and bending moment components. An additional external central bending moment (M, φ<sub>M</sub>) may also be specified. Like the moment shown in the results panel, it is a **right-hand-rule vector** in the canvas axes (x to the left, y downwards; φ<sub>M</sub> is measured from x towards y), the same convention as the Bending application: the same M and φ<sub>M</sub> load the same face in both. For example, φ<sub>M</sub> = 0° puts the lower face in tension and the upper face in compression.
+The user specifies one or more point forces (P) applied at arbitrary locations on the cross-section. While a force is being placed or moved, its coordinates relative to the centroid G are shown next to the cursor, and every force in the results panel lists them as well (in the canvas axes: x positive to the left, y positive downwards, like x<sub>t</sub> and y<sub>t</sub>). By default a force snaps to the grid intersections; with **Snap loads to grid** switched off (left panel) it can be placed or moved freely (rounded to 0.1 mm). Holding Shift while moving a force locks it to a horizontal or vertical move. Each force is eccentric with respect to the centroid, generating both an axial resultant and bending moment components. An additional external central bending moment (M, φ<sub>M</sub>) may also be specified; it is zero in a new model, and clearing the drawing resets it. Like the moment shown in the results panel, it is a **right-hand-rule vector** in the canvas axes (x to the left, y downwards; φ<sub>M</sub> is measured from x towards y), the same convention as the Bending application: the same M and φ<sub>M</sub> load the same face in both. For example, φ<sub>M</sub> = 0° puts the lower face in tension and the upper face in compression.
 
 **Point Force Input**
 
@@ -283,7 +287,7 @@ node tests/run.js            # all tests
 node tests/run.js notch      # tests whose name contains "notch"
 ```
 
-Besides the ready-made examples, the suite checks the closed-form section properties against a fine numerical integration of the application's own shape definition (including all half and quarter circle orientations), the neutral-axis intercepts against the kern-radius relation, the service worker's cache clean-up (it must delete only this application's old caches), language persistence, the narrow-screen layout rules, and the repository links. The tests that need PolyBool (voids that extend past a solid, span several solids or intersect each other; thin solid overlaps) use the copy in the sibling `bending` project when it is present and are skipped otherwise.
+Besides the ready-made examples, the suite checks the closed-form section properties against a fine numerical integration of the application's own shape definition (including all half and quarter circle orientations), the extreme stresses of sections with holes against a fine scan of the remaining material, the neutral-axis intercepts against the kern-radius relation, touch drawing, the service worker's cache clean-up (it must delete only this application's old caches), language persistence, the narrow-screen layout rules, and the repository links. The tests that need PolyBool (voids that extend past a solid, span several solids or intersect each other; thin solid overlaps) use the copy in the sibling `bending` project when it is present and are skipped otherwise.
 
 It loads every ready-made example through the same path as opening a project file and compares the results with independently derived values.
 
@@ -296,7 +300,7 @@ On browsers supporting the PWA specification (Chromium-based browsers, Firefox, 
 ## 📖 Usage
 
 0. **Start** — On the startup screen, pick a ready-made example to explore a worked case, open a saved project, or start a new model.
-1. **Draw the cross-section** — Select a drawing tool from the toolbar and click-drag on the canvas to add rectangular or circular primitives. Use the subtract variants to create openings.
+1. **Draw the cross-section** — Select a drawing tool from the toolbar and click-drag on the canvas to add rectangular or circular primitives. Turn on **Subtract** to create openings with the same tools.
 2. **Edit elements** — Switch to **Edit** mode to reposition or resize individual elements by dragging their handles.
 3. **Read the section properties** — The area (A), centroidal moments of inertia (I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub>), principal moments (I<sub>1</sub>, I<sub>2</sub>, φ), and extreme fibre distances (e<sub>xL</sub>, e<sub>xR</sub>, e<sub>yT</sub>, e<sub>yB</sub>) are updated immediately in the right panel.
 4. **Apply eccentric loads** — Select the **Point Load** tool and click on the section to place one or more point forces P at their application points. Optionally, enter an additional external central moment M and its inclination φ<sub>M</sub>.
@@ -349,7 +353,7 @@ For a section subjected to an axial force N and biaxial bending with moment comp
 
 σ(x, y) = N/A + (M<sub>x</sub> · I<sub>xy</sub> + M<sub>y</sub> · I<sub>x</sub>) / (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) · x − (M<sub>x</sub> · I<sub>y</sub> + M<sub>y</sub> · I<sub>xy</sub>) / (I<sub>x</sub> · I<sub>y</sub> − I<sub>xy</sub>²) · y
 
-The first term represents the uniform normal stress due to the axial resultant; the second and third terms represent the bending stress.
+The first term represents the uniform normal stress due to the axial resultant; the second and third terms represent the bending stress. The extreme values are searched on the boundary of the remaining material: corners, arc tangent points, and the points where a hole cuts a solid's edge. A corner removed by a hole is not considered.
 
 ### Neutral Axis
 

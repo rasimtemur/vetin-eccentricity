@@ -889,6 +889,15 @@ canvas#mainCanvas {
     color: #e0d0b0;
 }
 
+/* Çakışma gibi hesabı durduran durumlar */
+.status-label.error,
+[data-theme="dark"] .status-label.error,
+[data-theme="blueprint"] .status-label.error {
+    background: #B3261E;
+    border-color: #8C1D18;
+    color: #FFFFFF;
+}
+
 /* Dimension Label */
 .dimension-label {
     position: absolute;
@@ -2074,6 +2083,15 @@ body.color-mode-3 .compact-input-group input {
     border-color: var(--fluent-accent-fill-rest);
 }
 
+/* Çıkar kipi: boşluk önizlemesiyle aynı kırmızı, ekleme sanılmasın */
+.tool-btn-vertical.tool-btn-cut.active,
+[data-theme="dark"] .tool-btn-vertical.tool-btn-cut.active,
+[data-theme="blueprint"] .tool-btn-vertical.tool-btn-cut.active {
+    background: #C0392B;
+    border-color: #C0392B;
+    color: #FFFFFF;
+}
+
 .tool-btn-vertical svg {
     width: 20px;
     height: 20px;
@@ -2769,4 +2787,14 @@ body.color-mode-3 .popup-panel {
     font-family: 'Consolas', monospace;
     font-size: 10px;
     color: var(--fluent-neutral-foreground-hint);
+}
+
+/* Kısa ya da dar tuval: araç çubuğu tuvale sığsın diye bölüm başlıkları kalkar */
+@media (max-width: 860px), (max-height: 760px) {
+    .drawing-tools-title { display: none !important; }   /* satır içi display'i de ezer */
+}
+
+/* Dar tuvalde durum satırı araç çubuğunun altında kalmasın; uzun ileti satır kırsın */
+@media (max-width: 860px) {
+    .status-label { left: 74px; right: 12px; }
 }

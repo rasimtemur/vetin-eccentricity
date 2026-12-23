@@ -340,8 +340,10 @@ function sectionProperties(rects, circles, holes) {
     }
 
     const A = tot.A;
-    if (!(A > 0)) return ZERO;
+    // Eşik: katıyı tümüyle kaplayan boşlukta geriye yuvarlama artığı kadar alan kalabilir
+    if (!(A > 1e-9 * (bb.x2 - bb.x1) * (bb.y2 - bb.y1))) return ZERO;
     const cx = tot.mx / A, cy = tot.my / A;
+    if (hs.length) bb = materialBounds(solids0, holes);   // boşluk bir kenarı tümüyle kesmiş olabilir
     return {
         area: A,
         centroidX: cx + ox,
@@ -390,4 +392,111 @@ function shapesOverlapExact(a, b) {
     const aa = Math.abs(shapeMoments(a).A), ab = Math.abs(shapeMoments(b).A);
     const ref = Math.max(1e-12, Math.min(aa, ab));
     return ov > ref * 1e-9;
+}
+
+
+// =========================================================================
+// UÇ NOKTALAR — BOŞLUKLU KESİT DAHİL
+// =========================================================================
+//
+// Doğrusal bir alanın (σ ya da yalnız x, y) uçları malzemenin SINIRINDADIR: köşelerde, yay uçlarında,
+// gradyana dik teğet noktalarında ve iki sınırın kesiştiği yerlerde. Eskiden yalnız katıların kendi
+// köşelerine bakılıyordu; köşesi boşlukla kesilmiş kesitte σ artık var olmayan köşeden okunuyordu.
+
+// Şeklin sınırı: doğru parçaları {p, q} ve yaylar {cx, cy, r, a, sweep}
+function shapeEdges(s) {
+    const loop = pts => pts.map((p, i) => ({ p, q: pts[(i + 1) % pts.length] }));
+    if (s.cx === undefined) return loop(rectToPolygon(s));
+    const sub = s.subtype || 'full';
+    const [a, b] = arcRangeGrid(sub);
+    const arc = { cx: s.cx, cy: s.cy, r: s.r, a, sweep: b - a };
+    if (sub === 'full') return [arc];
+    const at = t => [s.cx + s.r * Math.cos(t), s.cy + s.r * Math.sin(t)];
+    return [{ p: [s.cx, s.cy], q: at(a) }, arc, { p: at(b), q: [s.cx, s.cy] }];
+}
+
+function onArc(e, theta) {
+    const tau = 2 * Math.PI;
+    const d = (((theta - e.a) % tau) + tau) % tau;
+    return d <= e.sweep + 1e-9 || d >= tau - 1e-9;
+}
+
+// İki sınır parçasının kesişimleri. Çakışık doğrular / yaylar boş döner: uçları zaten köşe adayıdır.
+function edgeCrossings(e, f) {
+    if (e.r !== undefined && f.r === undefined) return edgeCrossings(f, e);
+    if (e.r !== undefined) {
+        const dx = f.cx - e.cx, dy = f.cy - e.cy, d = Math.hypot(dx, dy);
+        if (d < 1e-12 || d > e.r + f.r || d < Math.abs(e.r - f.r)) return [];
+        const m = (d * d + e.r * e.r - f.r * f.r) / (2 * d);
+        const h = Math.sqrt(Math.max(0, e.r * e.r - m * m));
+        return [h, -h].map(k => [e.cx + (m * dx - k * dy) / d, e.cy + (m * dy + k * dx) / d])
+            .filter(p => onArc(e, Math.atan2(p[1] - e.cy, p[0] - e.cx)) && onArc(f, Math.atan2(p[1] - f.cy, p[0] - f.cx)));
+    }
+    const ux = e.q[0] - e.p[0], uy = e.q[1] - e.p[1];
+    const inUnit = t => t >= -1e-9 && t <= 1 + 1e-9;
+    if (f.r === undefined) {
+        const vx = f.q[0] - f.p[0], vy = f.q[1] - f.p[1], wx = f.p[0] - e.p[0], wy = f.p[1] - e.p[1];
+        const det = ux * vy - uy * vx;
+        if (Math.abs(det) < 1e-12) return [];
+        const t = (wx * vy - wy * vx) / det, u = (wx * uy - wy * ux) / det;
+        return inUnit(t) && inUnit(u) ? [[e.p[0] + t * ux, e.p[1] + t * uy]] : [];
+    }
+    const wx = e.p[0] - f.cx, wy = e.p[1] - f.cy;
+    const A = ux * ux + uy * uy, B = ux * wx + uy * wy, D = B * B - A * (wx * wx + wy * wy - f.r * f.r);
+    if (A === 0 || D < 0) return [];
+    return [(-B - Math.sqrt(D)) / A, (-B + Math.sqrt(D)) / A].filter(inUnit)
+        .map(t => [e.p[0] + t * ux, e.p[1] + t * uy])
+        .filter(p => onArc(f, Math.atan2(p[1] - f.cy, p[0] - f.cx)));
+}
+
+// Şeklin kendi adayları: köşeler; dairede merkez, yay uçları ve gradyan yönündeki teğet noktaları
+function shapeExtremePoints(s, gx, gy) {
+    if (s.cx === undefined) {
+        return [[s.x1, s.y1], [s.x1, s.y2], [s.x2, s.y1], [s.x2, s.y2]].map(([x, y]) => ({ x, y }));
+    }
+    const sub = s.subtype || 'full';
+    const [a, b] = arcRangeGrid(sub);
+    const arc = { a, sweep: b - a };
+    const at = t => ({ x: s.cx + s.r * Math.cos(t), y: s.cy + s.r * Math.sin(t) });
+    const pts = sub === 'full' ? [] : [{ x: s.cx, y: s.cy }, at(a), at(b)];
+    if (Math.hypot(gx, gy) > 1e-10) {
+        [Math.atan2(gy, gx), Math.atan2(-gy, -gx)].forEach(t => { if (onArc(arc, t)) pts.push(at(t)); });
+    } else if (sub === 'full') {
+        pts.push({ x: s.cx, y: s.cy }, at(0), at(Math.PI));   // düzgün gerilme: her nokta aynı
+    }
+    return pts;
+}
+
+// Noktaya malzeme değiyor mu? Çevresindeki küçük bir çemberde katı ama boşluk olmayan bir yön aranır.
+// Yönler eksenlere denk gelmez (yarım adım kayık): ızgaraya oturan kenarların üstüne düşülmesin.
+const MATERIAL_PROBE_R = 1e-4;    // mm
+const MATERIAL_PROBE_DIRS = 180;
+function touchesMaterial(p, solids, hs) {
+    for (let i = 0; i < MATERIAL_PROBE_DIRS; i++) {
+        const t = (i + 0.5) * 2 * Math.PI / MATERIAL_PROBE_DIRS;
+        const x = p.x + MATERIAL_PROBE_R * Math.cos(t), y = p.y + MATERIAL_PROBE_R * Math.sin(t);
+        if (solids.some(s => isPointInShape(x, y, s)) && !hs.some(h => isPointInShape(x, y, h))) return true;
+    }
+    return false;
+}
+
+// gx·x + gy·y alanının uçlarının bulunabileceği noktalar (ızgara çerçevesinde)
+function stressCandidates(solids, hs, gx, gy) {
+    const pts = solids.flatMap(s => shapeExtremePoints(s, gx, gy));
+    if (!hs || hs.length === 0) return pts;
+    hs.forEach(h => pts.push(...shapeExtremePoints(h, gx, gy)));
+    const edges = hs.map(shapeEdges), solidEdges = solids.map(shapeEdges);
+    const cross = (A, B) => A.forEach(e => B.forEach(f => edgeCrossings(e, f).forEach(([x, y]) => pts.push({ x, y }))));
+    edges.forEach((h, i) => {
+        solidEdges.forEach(s => cross(h, s));
+        edges.slice(i + 1).forEach(k => cross(h, k));
+    });
+    return pts.filter(p => touchesMaterial(p, solids, hs));
+}
+
+// Malzemenin sınır kutusu (boyut çizgileri ve ekrana sığdırma için)
+function materialBounds(solids, hs) {
+    // (yalnız alanı 0'dan büyük kesitte çağrılır; aday kümesi o zaman boş kalmaz)
+    const xs = stressCandidates(solids, hs, 1, 0).map(p => p.x), ys = stressCandidates(solids, hs, 0, 1).map(p => p.y);
+    return { x1: Math.min(...xs), x2: Math.max(...xs), y1: Math.min(...ys), y2: Math.max(...ys) };
 }

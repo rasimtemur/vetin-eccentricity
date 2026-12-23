@@ -140,7 +140,7 @@
                 <div class="input-row moment-grid">
                     <div class="input-group">
                         <span class="math-label">M</span>
-                        <input type="number" id="tbMoment" value="1.5">
+                        <input type="number" id="tbMoment" value="0">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">
@@ -503,6 +503,14 @@
                     </svg>
                 </button>
 
+                <!-- Çıkar kipi: açıkken yukarıdaki dört araç boşluk açar -->
+                <button class="tool-btn-vertical tool-btn-cut" id="btnCutMode" data-i18n-title="toolSubtract" title="Çıkar" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="1"/>
+                        <rect x="8" y="8" width="8" height="8" stroke-dasharray="2.5 1.5" stroke-width="1.5"/>
+                    </svg>
+                </button>
+
                 <!-- Kuvvet Araçları -->
                 <span class="drawing-tools-title" id="forceSectionTitle" data-i18n="forcePanelTitle">Kuvvet</span>
                 <div id="pointToolContainer" class="tool-container" style="display: none;">
@@ -578,7 +586,7 @@
             </div>
 
             <!-- Status Label -->
-            <div id="statusLabel" class="status-label"></div>
+            <div id="statusLabel" class="status-label" role="status"></div>
             <div id="dimensionLabel" class="dimension-label" style="display: none;"></div>
             <canvas id="mainCanvas"></canvas>
         </div>
@@ -807,7 +815,7 @@
                 <div class="input-row single-col">
                     <div class="input-group">
                         <span class="math-label">M</span>
-                        <input type="number" id="tbMomentEgilme" step="0.1" value="1.50">
+                        <input type="number" id="tbMomentEgilme" step="0.1" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                 </div>
@@ -824,7 +832,7 @@
                 <div class="input-row moment-grid" style="margin-top: 8px;">
                     <div class="input-group">
                         <span class="math-label">M<span class="sub">x</span></span>
-                        <input type="number" id="tbMomentXEgilme" step="0.1" value="1.50">
+                        <input type="number" id="tbMomentXEgilme" step="0.1" value="0.00">
                         <span class="unit-input">kNm</span>
                     </div>
                     <div class="input-group">

@@ -151,9 +151,10 @@ test('hazır model "equiv": merkezi yük + moment, e = M/N kadar kaydırılmış
     assertAt(Array.from(shifted.pmin), Array.from(got.pmin), 'σmin konumu eşdeğer');
 });
 
-test('hazır model paneldeki eski momenti devralmaz (varsayılan 1.5 kNm)', () => {
+test('hazır model paneldeki eski momenti devralmaz', () => {
     const { run } = fresh();
-    assert.equal(run('inputs.tbMoment.value'), '1.5', 'sayfanın varsayılanı');
+    assert.equal(run('inputs.tbMoment.value'), '0', 'sayfanın varsayılanı: moment yok');
+    run("inputs.tbMoment.value = '1.5'");
     const got = loadPreset(run, 'kern');
     assert.equal(run('inputs.tbMoment.value'), '0');
     assert.close(got.smin, -10, REL_RECT, 'σmin yalnız yükten');

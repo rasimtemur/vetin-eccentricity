@@ -20,7 +20,7 @@ function scriptOrder() {
     return [...read('index.html').matchAll(/<script\s+src="\.\/([^"]+)"/g)].map(m => m[1]);
 }
 
-// index.html'deki öğelerin başlangıç value/checked değerleri (ör. tbMoment="1.5")
+// index.html'deki öğelerin başlangıç value/checked değerleri (ör. tbMoment="0")
 function initialAttributes() {
     const out = {};
     for (const m of read('index.html').matchAll(/<(input|select|textarea|canvas|div|span|button|p|h2|h3|label)\b([^>]*)>/g)) {

@@ -44,7 +44,8 @@ Yükleme sırası: `translations.js → three.min.js (CDN) → polybool (CDN) �
   (`full`, `half-*`, `quarter-*`), `holes` (kesme araçları), `points` `{x,y,force}`.
 - Kuvvet kN, **+ çekme, − basınç**. Ek merkezi moment `tbMoment` (kNm) ve
   `tbMomentAngle` (°); sağ paneldeki kutular `updateOutputs()` ile bunlardan eşitlenir.
-  `tbMoment`'in sayfa varsayılanı **1.5 kNm**'dir ve hesaba girer.
+  Sayfa varsayılanı **0**'dır ve `clearAll()` ikisini de sıfırlar (eskiden 1.5 kNm'ydi: yüksüz yeni kesitte
+  σ = ±4 MPa görünüyordu).
 - **Moment işaret kuralı** (`hesaplaDisMerkezlik`): panelde ve okta gösterilen `calc.momentX/Y`, ızgara
   eksenlerinde SAĞ EL KURALI vektörüdür ve Eğilme uygulamasıyla AYNIDIR: ek moment `M·(cos φ, sin φ)`
   olduğu gibi girer, kuvvetin momenti `−momentFX/FY`. Gerilme formülü (VB Hesap.vb biçimi) bunun TERSİYLE
@@ -68,8 +69,12 @@ Yükleme sırası: `translations.js → three.min.js (CDN) → polybool (CDN) �
   kuvvet aracında imleç yanındaki `dimensionLabel` (+ yarı saydam `pointPreview`), taşırken aynı etiket, sağ
   paneldeki kuvvet listesinde (`updateForcesList`, her hesaptan sonra yeniden kurulur). Kesit yoksa gösterilmez.
   Testi `tests/loads.test.js` (gerçek fare işleyicileriyle).
-- Çakışan dolu parçalar hata sayılır (`checkIntersectionExists` → sonuçlar sıfırlanır);
+- Çakışan dolu parçalar hata sayılır (`checkIntersectionExists` → `calc.overlap`, sonuçlar sıfırlanır, panelde
+  "—", durum satırında `statusOverlap`; `updateStatus` bu iletiyi araç yönergesinin önüne koyar);
   bitişik kenarlar çakışma değildir.
+- Boşluk aracı: `btnCutMode` aynı dört çizim aracını `CUT_TOOLS` karşılığına (cut*) çevirir; kip ayrı değişkende
+  değil `currentTool`'dadır. `addHole` boşluğu hep `holes`'a koyar (dikdörtgen kesme de artık katıyı
+  parçalamaz); hiçbir katıya değmeyen boşluk eklenmez. Boşluk taşınır ve silinir, boyutu değiştirilemez.
 - Kesit özellikleri parçaların KAPALI FORM integralleridir (`sectionProperties`, `hesaplaAtalet`):
   tam sonuç (10×10 karede Ix = 833.33). Eskiden 1 mm'lik hücre merkezlerinde integraldi: Ix, A/12
   kadar küçük çıkıyor, kenarı hücre merkezine denk gelen ondalıklı kesitte hata %10-20'ye varıyordu.
@@ -83,7 +88,13 @@ Yükleme sırası: `translations.js → three.min.js (CDN) → polybool (CDN) �
     (`shapesOverlapExact`; eski nokta örnekleme adımdan ince dilimi kaçırırdı); PolyBool yoksa örneklemeye düşer.
   - Yay açıları ızgara çerçevesindedir (`ARC_RANGE_GRID`, isPointInShape ile aynı). `circleToPolygon` ise 3B
     çerçevesindedir ve alt tipleri her iki eksende ters çevirir: ızgarada çokgen gerekirse `shapeToPolygonGrid`.
-  Gerilme uç değerleri yalnız dolu parçaların köşe/yay noktalarında aranır.
+  Gerilme uç değerleri MALZEMENİN sınırında aranır (`stressCandidates`, PolyBool'suz): katı ve boşluk köşeleri,
+  yay teğet noktaları, boşluk–katı ve boşluk–boşluk sınır kesişimleri; çevresinde malzeme olmayan aday elenir
+  (`touchesMaterial`). Eskiden yalnız katı köşelerine bakılırdı; boşluğun kestiği köşe σ'yu yanlış verirdi.
+  Boşluklu kesitte `calc.xMin…yMax` de buradan gelir (`materialBounds`).
+- Tuval pointer olaylarını dinler (`onPointerDown/Move/Up/Cancel/Leave`), fare ve kalem doğrudan
+  `onMouseDown/Move/Up`'a gider. Dokunmada iki parmak yakınlaştırır/kaydırır ve süren çizimi iptal eder; kuvvet
+  basınca değil parmak kalkınca konur (parmak noktayı kapatır).
 - Proje dosyası `saveProject()` / `loadProjectData()`. Dosya açma ve hazır modeller
   AYNI `loadProjectData()` yolundan geçer. Değer varlığı `!== undefined` ile sınanır;
   eskiden `if (değer)` vardı ve 0 moment atlanıyordu.
@@ -97,7 +108,7 @@ Yükleme sırası: `translations.js → three.min.js (CDN) → polybool (CDN) �
   uygulamaların ekranını da kapatırdı.
 - Hazır modeller `STARTUP_PRESETS`'te **x sağa, y yukarı** ve modelin kendi merkezine
   göre yazılır (okunaklı olsun); ızgaraya `presetProjectData()` çevirir. Moment HER
-  modelde açıkça yazılır (yoksa 0) — yazılmasaydı varsayılan 1.5 kNm sessizce girerdi.
+  modelde açıkça yazılır (yoksa 0) — yazılmasaydı önceki modelin momenti sessizce girerdi.
 - **Kart görselleri SVG'dir ve modelin kendi geometrisinden üretilir**
   (`presetThumbSVG`): elle çizilmiş resim olsaydı ölçüler değiştiğinde sessizce yalan
   söylerdi. Renkler `getCanvasColors()` ve yük/moment sabitlerinden gelir; önce kalın
@@ -147,7 +158,7 @@ tercihini ezerdi.
 ## Doğrulama
 
 ```
-node tests/run.js            # bütün testler (~2.5 sn; çoğu ince örneklemeli bağımsız integral), paket kurulumu yok
+node tests/run.js            # bütün testler (~5 sn; çoğu ince örneklemeli bağımsız integral), paket kurulumu yok
 node tests/run.js notch      # adında "notch" geçenler
 node tests/run.js kesit      # kesit özellikleri (kapalı form ↔ örnekleme)
 ```
@@ -159,6 +170,8 @@ node tests/run.js kesit      # kesit özellikleri (kapalı form ↔ örnekleme)
   karşı ince örneklemeli integralle (9 alt tipin hepsi, yay yönleri dahil), kare için elle (h⁴/12);
   boşluk sınıfları. PolyBool gerektiren testler (taşan/kesişen/çok katılı boşluk, ince örtüşme) kardeş
   projedeki `../bending/bending/vendor/polybool.min.js` varsa çalışır, yoksa ATLANIR ve uyarı yazılır.
+- `tests/holes.test.js`: boşluk aracı (gerçek işleyicilerle), boşluklu kesitte uç gerilme (malzemenin ince
+  taranmasıyla karşılaştırma, bütün daire dilimleri), çakışma iletisi, momentin sıfırlanması, dokunma.
 - `tests/neutral.test.js`: x_t, y_t (çekirdek yarıçapı bağıntısı), gerilme diyagramı, T1/T2 adları.
 - `tests/moment.test.js`: moment işaret kuralı. Eğilme uygulamasından ÖLÇÜLMÜŞ tablo (aynı kesit, M, φ → aynı
   σ, köşe, α), rapordaki 03 örneği, panel momentinin gerilme alanını yeniden üretmesi.
@@ -179,7 +192,7 @@ node tests/run.js kesit      # kesit özellikleri (kapalı form ↔ örnekleme)
 - Dosya okuma hatası iletisi (`alert("Dosya okuma hatası!")`) çevrilmemiştir.
 - Dar ekran düzeni (≤ 860 px) tuvali üstte, panelleri altta alt alta dizer; dokunmatik cihazda tuval
   `touch-action: none` olduğundan sayfa kaydırması tuvalin dışından yapılır. Gerçek telefonda denenmedi
-  (yalnız 390 px emülasyon).
+  (yalnız 390 px emülasyon ve Chrome'un dokunma emülasyonu).
 
 ## Değişiklik sonrası
 
